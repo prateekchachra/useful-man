@@ -1,0 +1,9 @@
+node_modules
+dist
+blender/cache
+*.blend1
+__pycache__
+art
+.vercel
+.env*
+.DS_Store

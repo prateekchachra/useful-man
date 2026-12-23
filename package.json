@@ -1,0 +1,18 @@
+{
+  "name": "useful-man",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "models": "zsh blender/build_everything.sh",
+    "dev": "vite --port 5190 --strictPort",
+    "build": "vite build",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "^1.3.0",
+    "vite": "^8.4.5"
+  }
+}
