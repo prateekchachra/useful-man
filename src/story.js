@@ -7,6 +7,7 @@
 // A node with `end` finishes the scene: 'won', 'scraped' or 'dead'. `last` marks a last chance: a serious mistake may lead here once. `black` plays with the picture gone.
 import { SCENES1 } from './script1.js'
 import { SCENES2 } from './script2.js'
+import { scheme } from './schemes.js'
 
 // model: which figure plays them. voice: see tools/voices.py
 const P = (name, role, real, a, t, r, bio, model) => ({ name, role, real, start: { a, t, r }, bio, model })
@@ -34,7 +35,7 @@ export const PEOPLE = {
   khan: P('Genghis Khan', 'The Great Khan', true, 20, 22, 22, 'Real. Born Temujin, he united the steppe by 1206. His campaigns killed enormous numbers of people. He also promoted by ability, protected trade and envoys, and kept useful strangers close. His words here are invented.', 'khan'),
 }
 
-export const SCENES = [...SCENES1, ...SCENES2]
+export const SCENES = scheme([...SCENES1, ...SCENES2])
 
 export const LEVELS = [
   { name: 'Dalan Baljut', when: 'about 1187' }, { name: 'Khalakhaljid Sands', when: '1203' }, { name: 'Chakirmaut', when: '1204' }, { name: 'Yehuling', when: '1211' }, { name: 'Zhongdu', when: '1215' },
@@ -53,7 +54,7 @@ export const ECHOES = {
   stores: s => s.f.savedFamily ? 'The rug seller\'s youngest has not let go of your coat since the fire.' : 'You can still smell paper burning.',
   levy: s => s.f.savedSaran ? 'Saran left you a blanket. She did not mention it.' : s.f.cookedBooks ? 'The false number is in the register now. You keep seeing it.' : null,
   daud: s => s.f.fatherWent ? 'At noon the first row walked. You watched, because somebody should.' : s.f.sparedSon ? 'There were still fifty names. The last one was called Hasan.' : 'A father and a son walked together. You wrote both names afterwards.',
-  nishapur: s => s.f.daudFriend ? 'Saran\'s sacks are all blue now. There is a small girl sitting on top of them.' : s.f.daudEnemy ? 'Qutuqu has started to read your pages twice.' : null,
+  nishapur: s => s.f.soldSaran ? 'Somebody else runs the stores now. Nobody will tell you where Saran went. They only look at you.' : s.f.soldName ? 'They hanged a potter by the canal. People say that he made good jugs.' : s.f.daudFriend ? 'Saran\'s sacks are all blue now. There is a small girl sitting on top of them.' : s.f.daudEnemy ? 'Qutuqu has started to read your pages twice.' : null,
   bank: s => s.f.sparedArcher ? 'One of the four hundred makes combs. He makes them very badly.' : s.f.gaveArcher ? 'They say that the widow looked at him for a long time and then asked for her tent.' : null,
   khan: s => s.f.sparedBank ? 'Behind you eleven boys are drinking from your water skins.' : 'The bank is quiet now.',
 }
@@ -72,7 +73,8 @@ export function ledger(f) {
     L(f.sparedMother, 'A mother, and two of her three.', f.bread ? 'A woman from the drain. You don\'t know.' : 'A woman, at a drain.'),
     L(f.sparedSentry, 'The guard at the north post.', 'The guard at the north post. An arrow, you wrote.'),
     L(f.savedFamily, 'The rug seller, and four children.', f.savedBooks ? 'A rug seller\'s house. Two books.' : 'A rug seller\'s house. A library.'),
-    L(f.savedSaran, 'Saran, and eleven sacks.', null),
+    L(f.savedSaran, 'Saran, and eleven sacks.', f.soldSaran ? 'Saran, who fed four hundred. You gave them her name.' : null),
+    f.soldName ? ['A potter, by the canal. You gave them his trade. You never asked his name.', 0] : null,
     f.fatherWent ? ['A boy of fifteen. And his father, who asked.', 1] : L(f.sparedSon, 'A boy of fifteen. And Hasan, who went instead.', 'A boy of fifteen, and his father beside him.'),
     L(f.daudFriend, 'Daud. Maryam, who was six.', null),
     L(f.craftsmen, 'Four hundred people from Nishapur, by the hand.', 'Nishapur.'),

@@ -1,0 +1,72 @@
+// Hands that say what the words mean. Each gesture is where the upper arm and the forearm point, how the palm turns and what the fingers do.
+// Directions are [out to the side, up, forward] from the body, so one table serves both arms. A gesture has a wind-up (from) and a strike (to), and lands on a stressed word.
+import * as THREE from 'three'
+const O = 0, F = 1 // open hand, fist
+//        upper arm           forearm            palm: 0 inwards, 1 up, -1 down    fingers   index
+const A = {
+  point: { from: [[.55, -.45, .55], [.10, .95, .25], 0, F, .1], to: [[.18, -.50, .85], [-.12, .10, 1], -.6, F, 0] },
+  jab: { from: [[.45, -.75, .35], [-.05, .75, .65], 0, F, 0], to: [[.20, -.35, .92], [-.05, .02, 1], -.3, F, 0] },
+  chop: { from: [[.60, -.10, .65], [.10, 1, .10], 0, O, .05], to: [[.25, -.75, .60], [-.10, -.22, 1], 0, O, .05] },
+  fist: { from: [[.60, -.40, .55], [.05, .95, .20], 0, F, 1], to: [[.32, -.72, .62], [-.12, .62, .80], 0, F, 1] },
+  sweep: { from: [[.20, -.70, .60], [-.70, .20, .70], -.4, O, .1], to: [[.85, -.35, .45], [.80, .20, .55], .5, O, .1] },
+  up: { from: [[.35, -.85, .35], [.05, -.05, 1], 1, O, .1], to: [[.62, -.45, .55], [.35, .80, .55], .8, O, .1] },
+  chest: { from: [[.55, -.70, .40], [.05, .45, .9], .3, O, .2], to: [[.42, -.80, .42], [-.80, .30, .42], 0, O, .25] },
+  brow: { from: [[.40, -.70, .55], [-.10, .60, .75], 0, O, .4], to: [[.38, -.28, .82], [-.42, .88, -.02], 0, O, .45] },
+  shield: { from: [[.45, -.65, .55], [.05, .75, .70], -.5, O, .25], to: [[.42, -.35, .78], [.02, .88, .45], -1, O, .15] },
+  plead: { from: [[.40, -.80, .40], [-.15, .35, .9], .5, O, .3], to: [[.25, -.55, .80], [-.12, .22, 1], 1, O, .1] },
+  droop: { from: [[.35, -.90, .25], [.10, .05, 1], .5, O, .3], to: [[.45, -.88, .25], [.40, -.42, .82], 1, O, .3] },
+  wring: { from: [[.28, -.88, .38], [-.55, .02, .82], 0, F, .7], to: [[.30, -.84, .42], [-.62, .14, .76], .3, F, .7] },
+  weigh: { from: [[.35, -.88, .30], [.10, .10, 1], .8, O, .15], to: [[.38, -.78, .48], [.22, .38, .9], 1, O, .15] },
+  stop: { from: [[.40, -.75, .5], [.0, .55, .85], -.4, O, .1], to: [[.22, -.42, .88], [.02, .50, .87], -1, O, .02] },
+  hush: { from: [[.40, -.75, .50], [.15, .25, .95], -1, O, .1], to: [[.45, -.80, .45], [.20, -.10, .97], -1, O, .08] },
+}
+// mood: [gesture, 1 or 2 hands, how likely]; size of it all; seconds between; what the hands do while listening
+export const MOODS = {
+  rage: { g: [['point', 1, 3], ['jab', 1, 2], ['chop', 1, 3], ['fist', 1, 2], ['fist', 2, 1.5], ['sweep', 2, 2], ['up', 2, 1.5]], size: 1.0, gap: .42, snap: 15, rest: ['fist', 2, .16] },
+  anger: { g: [['point', 1, 3], ['chop', 1, 3], ['fist', 1, 2], ['sweep', 1, 2], ['up', 2, 1.2]], size: .95, gap: .55, snap: 12, rest: ['fist', 1, .10] },
+  coldanger: { g: [['point', 1, 2], ['stop', 1, 2], ['weigh', 1, 2], ['hush', 1, 1]], size: .72, gap: 1.1, snap: 7, rest: null },
+  fear: { g: [['shield', 2, 4], ['plead', 2, 3], ['chest', 1, 1], ['brow', 1, 1], ['up', 2, 1]], size: 1.0, gap: .55, snap: 13, rest: ['shield', 2, .55], shake: 1 },
+  worried: { g: [['plead', 2, 2], ['wring', 2, 3], ['brow', 1, 1.5], ['up', 2, 1.5], ['chest', 1, 1]], size: .85, gap: .8, snap: 8, rest: ['wring', 2, .75], shake: .35 },
+  tired: { g: [['droop', 2, 3], ['brow', 1, 2], ['droop', 1, 2]], size: .7, gap: 1.5, snap: 3.4, rest: null },
+  grave: { g: [['chest', 1, 3], ['droop', 2, 2], ['weigh', 1, 2], ['brow', 1, 1]], size: .78, gap: 1.35, snap: 4, rest: null },
+  soft: { g: [['chest', 1, 3], ['plead', 1, 2], ['weigh', 2, 1.5], ['droop', 2, 1]], size: .75, gap: 1.2, snap: 4.6, rest: null },
+  false: { g: [['sweep', 2, 3], ['up', 2, 2], ['chest', 1, 2], ['sweep', 1, 2]], size: 1.0, gap: .85, snap: 7, rest: null },
+  wary: { g: [['stop', 1, 2], ['weigh', 1, 2], ['hush', 1, 1.5], ['point', 1, 1]], size: .7, gap: 1.05, snap: 7, rest: null },
+  still: { g: [['hush', 1, 2], ['weigh', 1, 2]], size: .5, gap: 2.0, snap: 3.6, rest: null },
+  calm: { g: [['weigh', 1, 3], ['sweep', 1, 1.5], ['weigh', 2, 1.5], ['chest', 1, 1]], size: .7, gap: 1.15, snap: 5.5, rest: null },
+}
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion()
+export function hands(g, bones, { calm = 1, only } = {}) {
+  if (!bones.upperarm_r || !bones.hand_r) return null
+  g.updateMatrixWorld(true); const inv = Qt().copy(g.getWorldQuaternion(Qt())).invert(), at = n => g.worldToLocal(bones[n].getWorldPosition(V())), arms = ['r', 'l'].map(s => {
+    const k = s === 'r' ? -1 : 1, sh = at('upperarm_' + s), el = at('lowerarm_' + s), wr = at('hand_' + s), dir = n => inv.clone().multiply(bones[n + '_' + s].getWorldQuaternion(Qt())), fingers = []
+    // the fingers close about the line of the knuckles
+    if (bones['index_01_' + s] && bones['pinky_01_' + s]) { const line = at('pinky_01_' + s).sub(at('index_01_' + s)).normalize(), down = at('middle_01_' + s).sub(wr).normalize(), palm = V(-k, 0, 0), sg = Math.sign(V().crossVectors(line, down).dot(palm)) || 1; for (const f of ['index', 'middle', 'ring', 'pinky']) for (const j of [1, 2, 3]) { const b = bones[`${f}_0${j}_${s}`]; if (b) fingers.push({ b, ax: line.clone().multiplyScalar(sg).applyQuaternion(dir(`${f}_0${j}`).invert()).normalize(), f, j }) } const th = bones['thumb_02_' + s]; if (th) fingers.push({ b: th, ax: line.clone().multiplyScalar(sg).applyQuaternion(dir('thumb_02').invert()).normalize(), f: 'thumb', j: 1 }) }
+    return { s, k, up: bones['upperarm_' + s], lo: bones['lowerarm_' + s], ha: bones['hand_' + s], u0: el.clone().sub(sh).normalize(), f0: wr.clone().sub(el).normalize(), qu: dir('upperarm'), ql: dir('lowerarm'), qh: dir('hand'), fingers, U: el.clone().sub(sh).normalize(), L: wr.clone().sub(el).normalize(), roll: 0, curl: 0, idx: 0, w: 0, vU: V(), vL: V(), vr: 0, vw: 0, vc: 0, goal: null, gw: 0 }
+  })
+  let last = '', wait = 0, hold = 0, phase = 0, now = null, mood = 'calm', side = 0; const T = V(), q = Qt(), q2 = Qt(), p = Qt(), gq = Qt(), rnd = Math.random
+  const set = (a, P, w) => { a.goal = P; a.gw = w }
+  function strike(amount) { // a stressed word
+    const M = MOODS[mood] || MOODS.calm; if (wait > 0) return; let L = M.g.filter(x => x[0] !== last), r = rnd() * L.reduce((s, x) => s + x[2], 0), c = L[0]; for (const x of L) if ((r -= x[2]) < 0) { c = x; break } last = c[0]
+    if (rnd() < .6) side = 1 - side; const first = only ? 'rl'.indexOf(only) : side; now = { a: A[c[0]], two: c[1] === 2 && !only, first, size: M.size * calm * (.82 + .25 * amount), jit: [rnd() * .24 - .12, rnd() * .24 - .12, rnd() * .2 - .1] }; phase = .13 + .5 / M.snap; hold = .32 + rnd() * .5 + 1.6 / M.snap; wait = M.gap * (.8 + rnd() * .6)
+  }
+  function update(dt, t, talking, m) {
+    if (dt <= 0) return; mood = m; const M = MOODS[mood] || MOODS.calm; wait -= dt; if (now) { if (phase > 0) phase -= dt; else if ((hold -= dt) < 0) now = null }
+    const P = now && now.a[phase > 0 ? 'from' : 'to'], rest = M.rest && A[M.rest[0]].to
+    arms.forEach((a, i) => { if (P && (now.two || i === now.first)) set(a, P, now.size); else if (rest && (M.rest[1] === 2 || i === side) && !(only && a.s !== only)) set(a, rest, M.rest[2] * calm * (talking ? 1 : .8)); else a.gw = 0 })
+    g.getWorldQuaternion(gq); const n = Math.min(4, Math.ceil(dt / .012)), h = dt / n, sn = M.snap * (now && phase <= 0 ? 1.25 : .8)
+    for (const a of arms) {
+      const P = a.goal, big = a.w * (M.shake || 0), jx = big * (Math.sin(t * 37 + a.k) * .022 + Math.sin(t * 53) * .014), jy = big * Math.sin(t * 43 + a.k * 2) * .024; if (P) { // springs: a little overshoot at the end of each strike gives the hands weight
+        const J = now?.jit || [0, 0, 0], [u, f, r, c, ix] = P; for (let i = 0; i < n; i++) { const K = sn * sn, D = 1.45 * sn; T.set((u[0] + J[0]) * a.k, u[1] + J[1] * .5, u[2]).normalize().sub(a.U).multiplyScalar(K).addScaledVector(a.vU, -D); a.vU.addScaledVector(T, h); a.U.addScaledVector(a.vU, h).normalize(); T.set((f[0] + J[0]) * a.k, f[1] + J[2], f[2]).normalize().sub(a.L).multiplyScalar(K * 1.3).addScaledVector(a.vL, -D * 1.1); a.vL.addScaledVector(T, h); a.L.addScaledVector(a.vL, h).normalize(); a.vr += ((r - a.roll) * K - a.vr * D) * h; a.roll += a.vr * h; a.curl += (c - a.curl) * Math.min(1, h * sn * 1.4); a.idx += (ix - a.idx) * Math.min(1, h * sn * 1.4) } }
+      for (let i = 0; i < n; i++) { const k = a.gw > a.w ? sn : Math.min(sn, 3.2); a.vw += ((a.gw - a.w) * k * k - a.vw * 2 * k) * h; a.w = Math.max(0, Math.min(1, a.w + a.vw * h)) } if (a.w < .002) { if (!a.gw) { a.U.copy(a.u0); a.L.copy(a.f0); a.vU.set(0, 0, 0); a.vL.set(0, 0, 0); a.goal = null } }
+      const w = a.w; if (w < .002) { for (const x of a.fingers) x.b.quaternion.copy(x.b.userData.q); continue }
+      // upper arm, then forearm, each turned from where it rests to where it should point, then put back into its parent's terms
+      const put = (b, rest0, turn) => { b.parent.getWorldQuaternion(p); b.quaternion.copy(p.invert().multiply(gq).multiply(turn).multiply(rest0)); b.updateMatrixWorld(true) }
+      q.setFromUnitVectors(a.u0, T.copy(a.U).setX(a.U.x + jx).normalize()); const U = Qt().slerp(q, w); put(a.up, a.qu, U)
+      q2.setFromUnitVectors(a.f0, T.set(a.L.x + jx * 1.5, a.L.y + jy, a.L.z).normalize()); const L = Qt().slerp(q2, w), axis = a.f0.clone().applyQuaternion(L); put(a.lo, a.ql, L.clone().premultiply(Qt().setFromAxisAngle(axis, a.roll * a.k * w * .7)))
+      put(a.ha, a.qh, L.clone().premultiply(Qt().setFromAxisAngle(axis, a.roll * a.k * w * 1.45)))
+      const fist = a.curl * w; for (const x of a.fingers) { const c = x.f === 'index' ? a.idx * w : x.f === 'thumb' ? fist * .5 : fist + a.idx * w * .5 * (1 - a.curl); x.b.quaternion.copy(x.b.userData.q).multiply(q.setFromAxisAngle(x.ax, c * (x.j === 1 ? 1.25 : x.j === 2 ? 1.5 : .9))) }
+    }
+  }
+  return { strike, update, arms, force(name, m, two) { mood = m || mood; now = { a: A[name], two, first: 0, size: 1, jit: [0, 0, 0] }; phase = 0; hold = 1e9 } }
+}

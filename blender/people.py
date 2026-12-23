@@ -111,6 +111,11 @@ def skin_to(o, bone=None, torso=False):
                 for g in body.data.vertices[i].groups:
                     n = body.vertex_groups[g.group].name
                     if n in rig.data.bones and (arm_ok or not n.startswith(ARM)) and (bone is None and o.name != 'robe' or not n.startswith(ARM[2:])): acc[n] = acc.get(n, 0) + g.weight / (d + .01)
+            if not acc:  # only arm nearby: look further, so that no plate is left hanging in the air
+                for co, i, d in kd.find_n(v.co, 900):
+                    for g in body.data.vertices[i].groups:
+                        n = body.vertex_groups[g.group].name
+                        if n in rig.data.bones and not n.startswith(ARM) and len(acc) < 4: acc[n] = acc.get(n, 0) + g.weight / (d + .01)
             t = sum(acc.values()) or 1
             for n, w in sorted(acc.items(), key=lambda x: -x[1])[:4]: W.setdefault(n, []).append((v.index, w / t))
         for n, l in W.items():
@@ -581,11 +586,15 @@ if c.get('hem'):
         while o.modifiers[0] != md: bpy.ops.object.modifier_move_up(modifier=md.name)
         bpy.ops.object.modifier_apply(modifier=md.name); keep.append(o)
     hr = np.array(bones['hand_r'].tail_local); sp = tube('spear', [(hr[0], hr[1] - .02, z_) for z_ in np.linspace(.06, 2.35, 5)], .014, mat('wood', '#4a3018', .8), 'hand_r', 5); tip = obj('tip', [(hr[0] + x_, hr[1] - .02 + y_, z_) for x_, y_, z_ in ((0, 0, 2.66), (.028, 0, 2.42), (0, .008, 2.42), (-.028, 0, 2.42), (0, -.008, 2.42), (0, 0, 2.33))], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], mat('steel', '#c3c7cc'), False); skin_to(tip, 'hand_r'); keep += [sp, tip]
-    [o.select_set(True) for o in keep]; bpy.context.view_layer.objects.active = keep[0]; bpy.ops.object.join(); low = bpy.context.object; me = low.data; me.calc_loop_triangles(); nv = len(me.vertices); vm = np.zeros((nv, 4), 'f4'); vm[:, :3] = .1
+    [o.select_set(True) for o in keep]; bpy.context.view_layer.objects.active = keep[0]; SPN = len(sp.data.vertices) + len(tip.data.vertices); SPV = np.arange(SPN); keep.sort(key=lambda o: o in (sp, tip)); bpy.context.view_layer.objects.active = keep[0]; bpy.ops.object.join(); low = bpy.context.object; me = low.data; me.calc_loop_triangles(); nv = len(me.vertices); vm = np.zeros((nv, 4), 'f4'); vm[:, :3] = .1
     for p_ in me.polygons:
         k = me.materials[p_.material_index]; b_ = k.node_tree.nodes['Principled BSDF']; col = b_.inputs['Base Color'].default_value[:3] if k.name != 'skinGame' else (.24, .13, .08)
         if k.name.startswith('skin'): col = (.24, .13, .08)
         for i in p_.vertices: vm[i] = (*col, b_.inputs['Metallic'].default_value)
+    for i in SPV + (nv - SPN): vm[i, 3] += 2
+    for p_ in me.polygons:  # nor a plume
+        if me.materials[p_.material_index].name.startswith('fur'):
+            for i in p_.vertices: vm[i, 3] = 2
     index = np.array([t.vertices[:] for t in me.loop_triangles], 'u4').ravel(); log('crowd mesh', nv, len(index) // 3)
     rest = {b.name: b.matrix_local.copy() for b in rig.data.bones}; L1 = {s: (rest['calf_' + s].translation - rest['thigh_' + s].translation).length for s in 'lr'}; L2 = {s: (rest['foot_' + s].translation - rest['calf_' + s].translation).length for s in 'lr'}; ank = {s: rest['foot_' + s].translation.copy() for s in 'lr'}; fdir = {s: rest['foot_' + s].to_3x3() @ Vector((0, 1, 0)) for s in 'lr'}
     pb = rig.pose.bones; [setattr(b, 'rotation_mode', 'QUATERNION') for b in pb]; upd = bpy.context.view_layer.update
@@ -597,7 +606,7 @@ if c.get('hem'):
     def spear(d):
         b = pb['hand_r']; upd(); m3 = b.matrix.to_3x3(); now = (m3 @ rest['hand_r'].to_3x3().inverted()) @ Vector((0, 0, 1)); b.matrix = Matrix.Translation(b.matrix.translation) @ (now.rotation_difference(Vector(d).normalized()).to_matrix() @ m3).to_4x4(); upd()
     ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
-    def gait(ph, stride, duty, lift, drop, bob, lean, arm, elbow_, kick):
+    def gait(ph, stride, duty, lift, drop, bob, lean, arm, elbow_, kick, hold='low'):
         for b in pb: b.matrix_basis = Matrix.Identity(4)
         w_ = 2 * math.pi * ph; flight = math.cos(2 * w_ - 2 * math.pi * duty * (1 if duty > .5 else 1.0)); spin('pelvis', lean * .35, 2.2 * math.sin(w_), 7 * math.cos(w_) * (1 if kick < .2 else 1.4), (.016 * math.sin(w_), 0, -drop - bob * flight)); spin('spine_01', lean * .3, 0, -5 * math.cos(w_)); spin('spine_03', lean * .35, -1.5 * math.sin(w_), -8 * math.cos(w_)); spin('neck_01', -lean * .5, 0, 5 * math.cos(w_)); spin('head', -lean * .3 + 1.5 * math.sin(2 * w_), 0, 2 * math.cos(w_))
         A_ = stride * duty / 2
@@ -609,31 +618,79 @@ if c.get('hem'):
             Lp = .185 if pit > 0 else -.055; hp2 = ank[s].z + (.012 if pit > 0 else 0); th_ = math.radians(pit); dy_ = Lp * math.cos(th_) - hp2 * math.sin(th_) - Lp; dz_ = Lp * math.sin(th_) + hp2 * math.cos(th_) - hp2
             leg(s, y + dy_, z + dz_, pit)
         for s, sg in (('l', 1), ('r', -1)):
-            sw = sg * math.cos(w_); k_ = .45 if s == 'r' else 1; spin('upperarm_' + s, arm * sw * k_ + (6 if arm > 25 else 2)); spin('lowerarm_' + s, -elbow_ - max(0, -sw) * arm * .35 * k_ - (8 if s == 'r' else 0)); spin('hand_' + s, 0)
-        spear((-.10, -.86, .42 + .05 * math.sin(2 * w_)) if kick > .2 else (-.02, -.16 + .03 * math.sin(w_), 1))
+            if hold == 'tied':  # wrists roped together in front, so the arms can only hang and sway
+                spin('upperarm_' + s, -14 + 3 * math.sin(2 * w_), 0, -sg * 10); spin('lowerarm_' + s, -44 + 4 * math.sin(2 * w_ + 1), 0, -sg * 34); continue
+            lag = w_ - (.45 if kick < .2 else .15); sw = sg * math.cos(lag); k_ = .45 if s == 'r' else 1
+            if hold == 'slope' and s == 'r': spin('upperarm_r', -12 + 4 * sw); spin('lowerarm_r', -96 + 4 * math.sin(2 * w_), 0, 10); continue
+            spin('upperarm_' + s, arm * sw * k_ + (6 if arm > 25 else 2)); spin('lowerarm_' + s, -elbow_ - max(0, -sg * math.cos(lag - .35)) * arm * .7 * k_ - (8 if s == 'r' else 0)); spin('hand_' + s, 0)
+        spear((-.10, -.86, .42 + .05 * math.sin(2 * w_)) if kick > .2 else (-.05 + .02 * math.sin(w_), .62 + .03 * math.sin(2 * w_), .78) if hold == 'slope' else (-.02, -.16 + .03 * math.sin(w_), 1))
+        if hold == 'tied': spin('neck_01', 14); spin('head', 16 + 3 * math.sin(w_), 0, 3 * math.sin(w_))
     def idle(ph):
         for b in pb: b.matrix_basis = Matrix.Identity(4)
         w_ = 2 * math.pi * ph; spin('pelvis', 0, 1.0 * math.sin(w_), 1.5 * math.sin(w_), (.018 * math.sin(w_), 0, -.012)); spin('spine_02', -.8 * math.sin(2 * w_)); spin('spine_03', -1.2 * math.sin(2 * w_), 0, -1.2 * math.sin(w_)); spin('head', 1.2 * math.sin(2 * w_ + 1), 0, 7 * math.sin(w_ + .6)); [leg(s, 0, ank[s].z, 0) for s in 'lr']; spin('lowerarm_r', -9); spear((0, -.02, 1))
     def base():
         for b in pb: b.matrix_basis = Matrix.Identity(4)
-    def fight(ph):  # thrust, recover, parry high, set again
-        base(); w_ = 2 * math.pi * ph; t_ = ss_(.18, .30, ph) - ss_(.38, .58, ph); u_ = ss_(.58, .70, ph) - ss_(.80, .97, ph)
-        spin('pelvis', 6 + 9 * t_ - 6 * u_, 0, -24 + 20 * t_, (.03 * math.sin(w_), -.24 * t_ + .06 * u_, -.10 - .07 * t_)); spin('spine_01', 6 + 8 * t_, 0, -10 + 18 * t_); spin('spine_03', 5 + 8 * t_ - 12 * u_, 0, -12 + 26 * t_ + 10 * u_); spin('neck_01', -10 - 10 * t_, 0, 14 - 14 * t_); spin('head', -4, 0, 16 - 16 * t_)
-        leg('l', -.34 - .10 * t_, ank['l'].z + .03 * math.sin(math.pi * t_), -4 * t_); leg('r', .34, ank['r'].z + .02 * t_, 16 + 14 * t_)
-        spin('upperarm_r', 34 - 78 * t_ - 70 * u_); spin('lowerarm_r', -86 + 62 * t_ + 10 * u_); spin('upperarm_l', -46 - 12 * t_ - 34 * u_, 0, -22); spin('lowerarm_l', -52 + 22 * t_); spear((-.04 + .30 * u_, -1, .10 - .10 * t_ + .85 * u_))
+    L3 = {s: (rest['lowerarm_' + s].translation - rest['upperarm_' + s].translation).length for s in 'lr'}; L4 = {s: (rest['hand_' + s].translation - rest['lowerarm_' + s].translation).length for s in 'lr'}
+    def hand(s, p, pole):
+        """Put a wrist at a place; the elbow goes where the pole points."""
+        a = pb['upperarm_' + s].head.copy(); d_ = Vector(p) - a; r_ = max(.12, min(d_.length, (L3[s] + L4[s]) * .995)); d_.normalize(); k_ = (L3[s] ** 2 - L4[s] ** 2 + r_ * r_) / (2 * r_); f_ = Vector(pole); f_ = (f_ - f_.dot(d_) * d_).normalized(); e_ = a + d_ * k_ + f_ * math.sqrt(max(0, L3[s] ** 2 - k_ * k_)); aim('upperarm_' + s, e_ - a); aim('lowerarm_' + s, a + d_ * r_ - e_)
+    def curve(keys, t, loop=True):
+        """A smooth line through the key poses. Slopes are limited, so nothing swings past a pose and back."""
+        n = len(keys); T_ = [k[0] for k in keys]; V_ = [np.array(k[1], 'f8') for k in keys]
+        if loop: t %= 1; T_ = [T_[-1] - 1] + T_ + [T_[0] + 1, T_[1] + 1]; V_ = [V_[-1]] + V_ + [V_[0], V_[1]]; T_ = [T_[-3] - 1 if n > 1 else T_[0]] + T_[1:]
+        t = min(max(t, T_[0]), T_[-1]); i_ = max(0, min(len(T_) - 2, int(np.searchsorted(T_, t, 'right')) - 1)); s_ = lambda a: (V_[a + 1] - V_[a]) / (T_[a + 1] - T_[a])
+        def m_(a):
+            if not loop and a in (0, len(T_) - 1): return V_[a] * 0
+            if a == 0 or a == len(T_) - 1: return s_(min(a, len(T_) - 2))
+            p_, q_ = s_(a - 1), s_(a); return np.where(p_ * q_ > 0, 2 * p_ * q_ / np.where(p_ * q_ > 0, p_ + q_, 1), 0)
+        h = T_[i_ + 1] - T_[i_]; u = (t - T_[i_]) / h; return (2 * u ** 3 - 3 * u * u + 1) * V_[i_] + (u ** 3 - 2 * u * u + u) * h * m_(i_) + (3 * u * u - 2 * u ** 3) * V_[i_ + 1] + (u ** 3 - u * u) * h * m_(i_ + 1)
+    # One exchange. Two men play it half a turn apart, so each thrust meets the other man's parry. Every move starts in the feet and hips and reaches the hands last.
+    DU = dict(
+        hip=[(0, (0, .02, -.11)), (.09, (.015, .05, -.12)), (.17, (.02, .13, -.15)), (.255, (-.01, -.27, -.20)), (.30, (-.01, -.28, -.21)), (.42, (0, -.03, -.13)), (.52, (-.015, .03, -.11)), (.62, (0, .05, -.12)), (.70, (.03, .17, -.13)), (.79, (.05, .19, -.14)), (.90, (.02, .06, -.12))],  # side, back, down
+        tw=[(0, (5, -20, 5, -10)), (.09, (4, -22, 4, -12)), (.17, (1, -32, 1, -20)), (.255, (15, 4, 13, 18)), (.30, (16, 6, 14, 20)), (.42, (7, -14, 7, -4)), (.52, (5, -20, 5, -10)), (.62, (4, -20, 3, -10)), (.70, (-1, -8, -3, 8)), (.79, (0, -2, -1, 14)), (.90, (4, -16, 4, -6))],  # hips: pitch, turn; chest: pitch, turn
+        lf=[(0, (-.32, 0)), (.16, (-.32, 0)), (.245, (-.64, 0)), (.33, (-.64, 0)), (.42, (-.34, 0)), (.64, (-.34, 0)), (.72, (-.22, 0)), (.84, (-.22, 0)), (.93, (-.32, 0))],
+        rf=[(0, (.34, 0)), (.33, (.34, 0)), (.60, (.34, 0)), (.69, (.50, 0)), (.86, (.50, 0)), (.95, (.34, 0))],
+        rh=[(0, (-.20, .05, 1.02)), (.09, (-.21, .08, 1.03)), (.17, (-.25, .24, 1.09)), (.25, (-.10, -.52, 1.17)), (.295, (-.09, -.54, 1.14)), (.40, (-.19, -.04, 1.05)), (.52, (-.20, .05, 1.02)), (.63, (-.20, .06, 1.04)), (.72, (-.12, .02, 1.20)), (.79, (-.05, .04, 1.23)), (.90, (-.18, .05, 1.07))],
+        sd=[(0, (.10, -1, .17)), (.09, (.13, -1, .21)), (.17, (.10, -1, .08)), (.25, (.05, -1, .04)), (.295, (-.13, -1, .15)), (.40, (.04, -1, .22)), (.52, (.10, -1, .17)), (.63, (.18, -1, .10)), (.725, (-.36, -1, .46)), (.79, (-.58, -1, .52)), (.90, (.02, -1, .24))])
+    def fight(ph):
+        base(); hx, hy, hz = curve(DU['hip'], ph); pp, py, _, _ = curve(DU['tw'], ph); _, _, cp, cy = curve(DU['tw'], ph - .012); w_ = 2 * math.pi * ph; br = math.sin(4 * w_)
+        spin('pelvis', pp, 0, py, (hx, hy, hz + .006 * br)); spin('spine_01', cp * .4, 0, cy * .4); spin('spine_02', cp * .3, 0, cy * .3); spin('spine_03', cp * .3 + 1.2 * br, 0, cy * .3)
+        for b, f in (('neck_01', .42), ('head', .46)): spin(b, -(pp + cp) * f, 0, -(py + cy) * f)  # his eyes never leave the other man
+        for s, k in (('l', 'lf'), ('r', 'rf')):
+            y = curve(DU[k], ph)[0]; v = abs(curve(DU[k], ph + .008)[0] - curve(DU[k], ph - .008)[0]) / .016; up_ = math.tanh(v / 2.2); back = max(0, y - hy - .22) * 70; leg(s, y, ank[s].z + .055 * up_ + .0012 * back, back - 8 * up_ * (s == 'l'))
+        p = Vector(curve(DU['rh'], ph - .02)); d = Vector(curve(DU['sd'], ph - .028)).normalized(); hand('r', p, (-.8, .7, -.5)); hand('l', p + d * .40 + Vector((0, 0, -.02)), (.7, .1, -1)); spear(d)
+    FA = dict(  # struck in the chest, a step back, the knees go, and he comes down on his face
+        hip=[(0, (.05, .16, -.13)), (.10, (.03, .27, -.10)), (.24, (0, .24, -.17)), (.42, (.02, .12, -.44)), (.56, (.03, .02, -.52)), (.76, (.03, -.16, -.70)), (.86, (.03, -.20, -.765)), (1, (.03, -.20, -.77))],
+        tw=[(0, (0, -4, 0, 10)), (.10, (-8, -12, -20, -10)), (.24, (4, 6, -12, -4)), (.42, (6, 16, 6, 8)), (.56, (20, 20, 16, 10)), (.76, (74, 20, 12, 8)), (.86, (86, 18, 3, 4)), (1, (86, 18, 2, 4))],
+        nk=[(0, (0, 0)), (.10, (-22, 4)), (.24, (18, 8)), (.42, (26, 14)), (.56, (22, 18)), (.76, (-14, 26)), (.86, (-4, 34)), (1, (-2, 36))],
+        lf=[(0, (-.22, 0)), (.20, (-.20, 0)), (.42, (.12, 0)), (.56, (.34, .02)), (.80, (.58, .03)), (1, (.62, .03))], rf=[(0, (.48, 0)), (.14, (.62, 0)), (.42, (.56, .02)), (.56, (.50, .03)), (.80, (.66, .02)), (1, (.70, .02))], ft=[(0, (0, 14)), (.14, (0, 26)), (.42, (44, 52)), (.56, (66, 70)), (.80, (78, 80)), (1, (80, 82))],
+        ur=[(0, (-.25, -.3, -.9)), (.12, (-.8, -.4, -.1)), (.42, (-.45, -.2, -.85)), (.62, (-.5, -.55, -.7)), (.82, (-.75, -.66, -.10)), (1, (-.76, -.64, -.05))], lr=[(0, (-.1, -.9, .1)), (.14, (-.4, -.6, .6)), (.42, (-.1, -.6, -.7)), (.62, (-.1, -.8, -.5)), (.82, (-.1, -.99, -.06)), (1, (-.1, -.99, -.03))],
+        ul=[(0, (.3, -.4, -.85)), (.12, (.75, -.45, .15)), (.42, (.2, -.45, -.85)), (.62, (.45, -.5, -.7)), (.82, (.85, .30, -.12)), (1, (.86, .34, -.08))], ll=[(0, (-.3, -.9, .1)), (.14, (.1, -.7, .7)), (.42, (-.75, -.4, .2)), (.62, (.1, -.5, -.85)), (.82, (.25, .95, -.06)), (1, (.25, .95, -.04))],
+        sd=[(0, (-.5, -1, .5)), (.2, (-.8, -.7, .7)), (.5, (-1, -.35, .10)), (.8, (-1, -.2, .0)), (1, (-1, -.2, 0))])
+    def fall(ph):
+        c_ = lambda k, d=0: curve(FA[k], ph - d, False); base(); hx, hy, hz = c_('hip'); pp, py, _, _ = c_('tw'); _, _, cp, cy = c_('tw', .015); np_, ny_ = c_('nk', .025); spin('pelvis', pp, 0, py, (hx, hy, hz)); spin('spine_01', cp * .5, 0, cy * .5); spin('spine_03', cp * .5, 0, cy * .5); spin('neck_01', np_ * .5, 0, ny_ * .5); spin('head', np_ * .5, 0, ny_ * .5); pl, pr = c_('ft')
+        for s, k, p_ in (('l', 'lf', pl), ('r', 'rf', pr)): y, z = c_(k); leg(s, y, ank[s].z + z, p_)
+        for s in 'rl': aim('upperarm_' + s, c_('u' + s, .02)); aim('lowerarm_' + s, c_('l' + s, .035))
+        spear(c_('sd', .03))
     def die(ph):  # struck, knees go, the weapon leaves the hand
         base(); a_, b_ = ss_(0, .22, ph), ss_(.15, .95, ph); spin('pelvis', -8 * a_ + 20 * b_, 8 * b_, 26 * b_, (.05 * b_, .10 * a_, -.02 - .46 * b_)); spin('spine_01', -12 * a_ + 24 * b_, 5 * b_, 8 * b_); spin('spine_03', -20 * a_ + 34 * b_, -8 * b_, 20 * a_); spin('neck_01', -22 * a_ + 34 * b_, 10 * b_); spin('head', -14 * a_ + 24 * b_, 12 * b_, 18 * b_)
         leg('l', -.18 * b_, ank['l'].z, 0); leg('r', .30 * b_, ank['r'].z + .05 * b_, 34 * b_)
         spin('upperarm_r', -30 * a_ + 14 * b_, 48 * a_ - 18 * b_); spin('lowerarm_r', -40 * a_); spin('upperarm_l', -46 * a_ + 40 * b_, -54 * a_ + 24 * b_); spin('lowerarm_l', -62 * a_ + 26 * b_); spear((-.9 * b_ - .02, -.3 * b_, 1 - .95 * b_))
+    def kneel(ph):  # sat back on his heels, wrists tied, head down, breathing fast and shallow
+        base(); upd(); w_ = 2 * math.pi * ph; hz = pb['thigh_l'].head.z; spin('pelvis', 4 + 1.2 * math.sin(w_), 1.5 * math.sin(w_), 0, (.008 * math.sin(w_), .06, -(hz - .36))); spin('spine_01', 12 + 1.2 * math.sin(2 * w_)); spin('spine_03', 12 + 2.0 * math.sin(2 * w_), 0, 2 * math.sin(w_)); spin('neck_01', 16 - 2 * math.sin(2 * w_)); spin('head', 17 + 4 * math.sin(w_), 3 * math.sin(w_ + 1), 6 * math.sin(w_ + .5))
+        for s, sg in (('l', 1), ('r', -1)):
+            aim('thigh_' + s, Vector((sg * .20, -.80, -.62))); aim('calf_' + s, Vector((-sg * .08, 1, -.02))); aim('foot_' + s, Vector((-sg * .05, .95, .12)))
+            spin('upperarm_' + s, -12 - 1.5 * math.sin(2 * w_), 0, -sg * 10); spin('lowerarm_' + s, -40, 0, -sg * 36)
     def ride(ph):  # knees out and forward, hips taking up the horse
         base(); w_ = 2 * math.pi * ph; spin('pelvis', 10 + 5 * math.sin(w_), 0, 0, (0, .03 * math.cos(w_), .035 * math.sin(w_))); spin('spine_01', 8 - 3 * math.sin(w_)); spin('spine_03', 6 - 4 * math.sin(w_), 0, 5); spin('neck_01', -14); spin('head', -6 - 2 * math.sin(w_))
         for s, sg in (('l', 1), ('r', -1)): aim('thigh_' + s, Vector((sg * .52, -.62, -.46))); aim('calf_' + s, Vector((sg * .02, .36, -.93))); aim('foot_' + s, Euler((math.radians(-6), 0, 0)).to_matrix() @ fdir[s])
         spin('upperarm_l', -28 + 6 * math.sin(w_)); spin('lowerarm_l', -52, 0, 12); spin('upperarm_r', -12 + 6 * math.sin(w_)); spin('lowerarm_r', -66); spear((-.10, -.88, .34 + .05 * math.sin(w_)))
-    CL = {'walk': (32, 1.42, lambda p_: gait(p_, 1.42, .62, .075, .035, .018, 5, 20, 16, .02)), 'run': (26, 2.45, lambda p_: gait(p_, 2.45, .36, .20, .085, .040, 17, 40, 74, .34)), 'idle': (24, 0, idle), 'fight': (30, 0, fight), 'die': (18, 0, die), 'ride': (12, 0, ride)}; fr_P, fr_N, meta, st_ = [], [], {}, 0
+    W_ = dict(stride=1.30, duty=.63, lift=.070, drop=.040, bob=.020, lean=5, arm=22, elbow_=14, kick=.02)
+    CL = {'walk': (32, 1.30, lambda p_: gait(p_, **W_)), 'run': (26, 2.45, lambda p_: gait(p_, 2.45, .36, .20, .085, .040, 17, 40, 74, .34)), 'idle': (12, 0, idle), 'fight': (60, 0, fight), 'fall': (32, 0, fall), 'ride': (12, 0, ride), 'march': (22, 1.36, lambda p_: gait(p_, **{**W_, 'stride': 1.36, 'lean': 7, 'arm': 26, 'hold': 'slope'})), 'trudge': (22, .92, lambda p_: gait(p_, .92, .68, .045, .065, .014, 15, 0, 0, .02, 'tied')), 'kneel': (14, 0, kneel)}; fr_P, fr_N, meta, st_ = [], [], {}, 0
     for nm, (F_, stride, fn_) in CL.items():
         meta[nm] = dict(start=st_, frames=F_, stride=stride); st_ += F_
         for fi in range(F_):
-            fn_(fi / F_); upd(); ev = low.evaluated_get(bpy.context.evaluated_depsgraph_get()); m2 = ev.to_mesh(); q = coords(m2); nn = np.empty(nv * 3, 'f4'); m2.vertices.foreach_get('normal', nn); nn = nn.reshape(-1, 3); fr_P.append(q[:, [0, 2, 1]] * (1, 1, -1)); fr_N.append(nn[:, [0, 2, 1]] * (1, 1, -1)); ev.to_mesh_clear()
+            fn_(fi / (F_ - 1 if nm == 'fall' else F_)); upd(); ev = low.evaluated_get(bpy.context.evaluated_depsgraph_get()); m2 = ev.to_mesh(); q = coords(m2); nn = np.empty(nv * 3, 'f4'); m2.vertices.foreach_get('normal', nn); nn = nn.reshape(-1, 3); body_ = np.setdiff1d(np.arange(nv), SPV + (nv - SPN)) if fi == 0 and nm == 'walk' else body_; q[:, 2] -= min(0, q[body_, 2].min() + .012) if nm in ('fight', 'fall') else 0; fr_P.append(q[:, [0, 2, 1]] * (1, 1, -1)); fr_N.append(nn[:, [0, 2, 1]] * (1, 1, -1)); ev.to_mesh_clear()
     PP = np.stack(fr_P).astype('f4'); NN = np.stack(fr_N).astype('f4'); lo, hi = PP.min((0, 1)), PP.max((0, 1)); meta.update(verts=nv, tris=len(index) // 3, rows=st_, lo=lo.tolist(), hi=hi.tolist()); qz = np.round((PP - lo) / (hi - lo) * 65535).astype('<u2'); qn = np.round(NN * 127).astype('i1')
     # how far a planted foot slides, once the body's own travel is added back: should be close to nothing
     sole = np.array([v.index for v in me.vertices if v.co.z < .05])
@@ -643,4 +700,4 @@ if c.get('hem'):
     json.dump(meta, open(f'{R}/art/models/crowd.json', 'w')); log('crowd', os.path.getsize(f'{R}/art/models/crowd.bin') // 1024, 'KB')
     if 'preview' in argv:
         S.render.engine = 'CYCLES'; S.cycles.samples = 8; S.render.resolution_x = 300; S.render.resolution_y = 380; cam.data.lens = 38; cam.location = (3.6, -.6, 1.2); cam.rotation_euler = (Vector((0, -.1, 1.12)) - cam.location).to_track_quat('-Z', 'Y').to_euler(); light((2.5, -1, .6), 90, 2, (1, .95, .9))
-        for i, (fn_, p_) in enumerate([(fight, .1), (fight, .33), (fight, .74), (die, .2), (die, .55), (die, .95), (ride, 0), (ride, .5)]): fn_(p_); upd(); S.render.filepath = f'{R}/blender/cache/shots/gait{i}.png'; bpy.ops.render.render(write_still=True)
+        for i, (fn_, p_) in enumerate([(fight, x_ / 10) for x_ in range(10)] + [(fight, .25), (fight, .75)] + [(fall, x_ / 7) for x_ in range(8)]): fn_(p_); upd(); S.render.filepath = f'{R}/blender/cache/shots/gait{i}.png'; bpy.ops.render.render(write_still=True)

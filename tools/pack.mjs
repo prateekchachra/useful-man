@@ -55,5 +55,6 @@ const Q = { col: ['-q', '82', '-sharp_yuv'], nor: ['-q', '76', '-sharp_yuv'], ar
 if (!what || what === 'models') { const used = only.length ? only : (await import('./used.mjs')).models(); await each(used, 4, model) }
 if (!what || what === 'crowd') ['crowd', 'horse'].forEach(crowd)
 if (!what || what === 'tex') { let t = 0; await each(fs.readdirSync(A + '/tex').filter(f => f.endsWith('.jpg') && (!only.length || only.some(o => f.startsWith(o)))), 5, async f => { const k = f.match(/_(col|nor|arm)\.jpg/)[1]; const o = await webp(`${A}/tex/${f}`, `${P}/tex/${f.replace('.jpg', '.webp')}`, Q[k]); t += o.length }); console.log('textures', (t / 1e6).toFixed(1), 'MB') }
+if (!what || what === 'tex' || what === 'fire') { const o = await webp(A + '/tex/fire.png', P + '/tex/fire.webp', ['-q', '84']); console.log('fire', (o.length / 1e3 | 0) + ' KB') } // blender/fire.py
 if (!what || what === 'sky') await each(fs.readdirSync(A + '/tex').filter(f => f.endsWith('.hdr')).map(f => f.slice(0, -4)), 3, sky)
 fs.rmSync(tmp, { recursive: true })

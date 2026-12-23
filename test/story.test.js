@@ -70,3 +70,9 @@ test('two silences kill, one does not', () => {
   const a = C.hush(door(1)); assert.equal(a.result, null); assert.equal(C.hush(a).result, 'dead')
 })
 test('the flowchart holds every node', () => { for (const sc of SCENES) assert.equal(Object.keys(C.chart(sc).depth).length, Object.keys(sc.nodes).length) })
+
+test('it gets harder: the second half kills more often, thinks faster, and says why', () => {
+  const risk = sc => { let n = 0, d = 0; for (const x of Object.values(sc.nodes)) for (const c of x.choices || []) { n++; if (sc.nodes[c.to].end === 'dead') { d++; assert.ok(c.rule, `${sc.id}: "${c.c}" kills without a rule`) } } return d / n }
+  const avg = f => { const x = SCENES.filter(f).map(risk); return x.reduce((a, b) => a + b) / x.length }
+  assert.ok(avg(s => s.lv >= 5) > avg(s => s.lv < 3) * 1.4); assert.ok(C.seconds({ i: 19 }) < C.seconds({ i: 1 }))
+})
