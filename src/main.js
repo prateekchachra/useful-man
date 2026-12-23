@@ -151,7 +151,7 @@ let muted = !!store.get('muted'); const mb = $('#mute'), showMute = () => { A.mu
 function ask({ q, list, secs, plain }) {
   return new Promise(res => {
     list = [...list].sort(() => Math.random() - .5).sort((a, b) => !!a.silent - !!b.silent) // never let position give the answer away
-    ui.classList.add('choosing'); const s = $('#ui > section') || html('<section></section>'); s.querySelector('#cues')?.remove(); if (q) { clearSub(); ui.insertAdjacentHTML('beforeend', `<div id="sub">${esc(q)}</div>`) }
+    ui.classList.add('choosing'); $('#skip')?.remove(); const s = $('#ui > section') || html('<section></section>'); s.querySelector('#cues')?.remove(); if (q) { clearSub(); ui.insertAdjacentHTML('beforeend', `<div id="sub">${esc(q)}</div>`) }
     s.insertAdjacentHTML('beforeend', `<div id="cues">${timer ? '<div id="clock"><div></div></div>' : ''}${list.map((c, n) => `<button class="cue${c.needs ? ' seen' : ''}" data-k="${c.k}" style="animation-delay:${n * .07}s"><i>${n + 1}</i><strong>${esc(c.c)}</strong>${plain ? '' : `<span><em>${esc(c.t)}</em></span>`}</button>`).join('')}</div>`)
     const T = secs * 1000 * timer, t0 = performance.now(); let raf, tk = 0, over = false; const bar = $('#clock div')
     const end = async (k, el, quiet) => { if (over) return; over = true; cancelAnimationFrame(raf); removeEventListener('keydown', key); el?.classList.add('picked'); $('#cues')?.classList.add('cues-out'); if (quiet) A.pick(); await wait(el ? 420 : 100); $('#cues')?.remove(); ui.classList.remove('choosing'); clearSub(); res(k) }
