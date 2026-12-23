@@ -22,3 +22,8 @@ def make(hot):
 for n, hot in (('dagger', 0), ('dagger-hot', 1)):
     im = make(hot)
     for z, t in ((44, ''), (88, '@2x')): im.resize((z, z), Image.LANCZOS).save(f'{O}/{n}{t}.png', optimize=True)
+# The tab icon: the same dagger, stouter so it still reads at 16 pixels, on a dark tile that suits light and dark tabs.
+def tile(z, r):
+    d = make(0); d = d.crop(d.getbbox()); n = 1056; d = d.rotate(-45, Image.BICUBIC, expand=True); d = d.crop(d.getbbox()); d = d.resize((int(d.width * 1.55), d.height)); d = d.rotate(45, Image.BICUBIC, expand=True); d = d.crop(d.getbbox()); d.thumbnail((int(n * .9),) * 2, Image.LANCZOS)
+    im = Image.new('RGBA', (n, n)); ImageDraw.Draw(im).rounded_rectangle([0, 0, n - 1, n - 1], int(n * r), fill=(58, 24, 14, 255)); im.alpha_composite(d, ((n - d.width) // 2, (n - d.height) // 2)); return im.resize((z, z), Image.LANCZOS)
+tile(64, .2).save(f'{O}/icon.png', optimize=True); tile(180, 0).convert('RGB').save(f'{O}/icon-180.png', optimize=True)
