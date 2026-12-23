@@ -34,8 +34,9 @@ export function heart(k) {
 }
 // It stumbles, and stops.
 export function stopHeart() { if (!ac || !hb?.b) return; still = true; const t = ac.currentTime; for (const [d, g, r] of [[.05, 1.4, 1.0], [.42, 1.2, .95], [1.25, 1.0, .86], [2.6, .6, .74]]) { const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = hb.b; s.playbackRate.value = r; v.gain.value = g; s.connect(v).connect(out); s.start(t + d, 4.18, .56) } setTimeout(() => { still = false }, 4200) }
+export const why = () => shot('why', { g: .95, delay: .35, to: out })
 export const drum = (g = .7) => shot('drum', { g: g * .8, to: out }), boom = (g = .8, hot = 0, pan = 0) => shot('boom', { g: .25 + g * .75, pan, rate: R(.82, 1.08) * (hot ? .9 : 1), far: Math.max(0, .8 - g) })
-export const tick = () => shot('tick', { g: .26, to: out }), pick = () => shot('pick', { g: .30, rate: R(.96, 1.04), to: out }), clue = () => shot('clue', { g: .24, rate: R(.97, 1.05), to: out }), page = () => shot('page', { g: .4, rate: R(.95, 1.05), to: out }); let lastHover = 0
+export const tick = () => shot('tick', { g: .26, to: out }), pick = () => shot('pick', { g: .20, rate: R(.98, 1.02), to: out }), level = () => shot('level', { g: .26, to: out }), clue = () => shot('clue', { g: .24, rate: R(.97, 1.05), to: out }), page = () => shot('page', { g: .4, rate: R(.95, 1.05), to: out }); let lastHover = 0
 export const hover = () => { const t = performance.now(); if (t - lastHover < 70) return; lastHover = t; shot('hover', { g: .05, rate: R(.95, 1.15), to: out }) }
 export function mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .05) }
 // ---------- voices

@@ -9,6 +9,7 @@ A remix made with `tools/title_music.py`: cut, retuned, layered and given reverb
 ## Battle, fire, horse and hand sounds (`public/audio/*.mp3`)
 All recordings, cut and mixed by `tools/foley.py`. Nothing is synthesised.
 - Battles, swords, arrows, hooves, whinnies, crowds, marching, rivers, wind, wood, paper, leather, trumpet, elephant, heartbeat: SSE Library and Red Library collections, CC0.
+- The blade that rings on a choice is the same collection's sword being drawn, with a ring worked out in `tools/foley.py`. The "Why?" at a death is Kokoro-82M (Apache 2.0), layered in `tools/why.py`.
 - Fires, explosions and the battle cries: HeatDish, public domain.
 
 ## Voices (`public/audio/v/`)
