@@ -420,6 +420,23 @@ elif c['hat'] in ('turban', 'scarf'):
     for i in range(6):
         t = i / 5; r = 1.10 - .10 * t - .22 * t * t; pt = [Vector((math.cos(a) * hw * r, cy + math.sin(a) * hd * r, base + .002 + .076 * t + .014 * math.sin(a + i * 1.3))) for a in np.linspace(0, 2 * math.pi, 49)]; o = tube(f'wrap{i}', pt, .0185, tm, 'head', 12, .10); metres_uv(o)
     dome('cap', [(.98, .03), (.84, .078), (.5, .104), (.02, .112)], tm)
+elif c['hat'] == 'futou':  # an official's cap of lacquered gauze: low in front, a knot behind, two stiff ribbons
+    gz = mat('gauze', '#0e0d10', .42); dome('hat', [(1.03, -.018), (1.05, .02), (1.03, .058), (.92, .082), (.60, .092), (.02, .096)], gz, tilt=.04)
+    V, F = [], []
+    for z, r in ((-.02, .92), (.02, .97), (.058, .92), (.078, .72), (.084, .02)):
+        for k_ in range(32): a = 2 * math.pi * k_ / 32; V.append((math.cos(a) * hw * .80 * r, cy + hd * .42 + math.sin(a) * hd * .52 * r, base + .055 + z))
+    for i in range(4):
+        for k_ in range(32): F.append((i * 32 + k_, i * 32 + (k_ + 1) % 32, (i + 1) * 32 + (k_ + 1) % 32, (i + 1) * 32 + k_))
+    o = obj('knot', V, F, gz); mod(o, 'SUBSURF', levels=1); skin_to(o, 'head')
+    for s_ in (-1, 1): tube(f'wing{s_}', [Vector((s_ * (hw * .6 + .055 * u), cy + hd * (1.0 + .10 * u), base + .012 - .05 * u * u)) for u in np.linspace(0, 1.9, 12)], lambda u: .011 * (1 - .3 * u), gz, 'head', 10)
+elif c['hat'] == 'crown':  # a gold crown of standing leaves over a dark cap
+    gd = mat('brass', '#c79a3c', .26, 1.); dome('hat', [(1.02, -.01), (1.04, .03), (.98, .062), (.78, .094), (.45, .112), (.02, .118)], mat('gauze', '#1a1210', .6)); dome('band', [(1.05, -.020), (1.09, -.016), (1.09, .020), (1.05, .024)], gd, tilt=.06); V, F = [], []
+    for k_ in range(12):
+        a = 2 * math.pi * k_ / 12; L_ = [(-.11, 0), (-.125, .030), (-.06, .058), (0, .082), (.06, .058), (.125, .030), (.11, 0)]; tall = 1.25 if k_ == 9 else 1.; b0 = len(V)
+        for r_ in (1.085, 1.115):
+            for da, z in L_: V.append((math.cos(a + da) * hw * r_, cy + math.sin(a + da) * hd * r_, base + .015 + z * tall - math.sin(a) * hd * .06))
+        m_ = len(L_); F += [tuple(range(b0, b0 + m_)), tuple(range(b0 + m_, b0 + 2 * m_))[::-1]] + [(b0 + j, b0 + (j + 1) % m_, b0 + m_ + (j + 1) % m_, b0 + m_ + j) for j in range(m_)]
+    o = obj('leaves', V, F, gd, smooth=False); skin_to(o, 'head')
 if c['hat'] == 'scarf':
     bk = [Vector((.5 * hw * math.sin(t * 2.2), cy + hd * 1.04 + .025 * math.sin(t * 3), base + .02 - .24 * t)) for t in np.linspace(0, 1, 16)]; metres_uv(tube('tail', bk, lambda t: .026 * (1 - .35 * t), tm, 'head', 12, .35))
 log('dressed')
@@ -585,7 +602,10 @@ if c.get('hem'):
         T_ = sum(len(p.vertices) - 2 for p in o.data.polygons); md = o.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, LOW[n_] / T_); bpy.context.view_layer.objects.active = o
         while o.modifiers[0] != md: bpy.ops.object.modifier_move_up(modifier=md.name)
         bpy.ops.object.modifier_apply(modifier=md.name); keep.append(o)
-    hr = np.array(bones['hand_r'].tail_local); sp = tube('spear', [(hr[0], hr[1] - .02, z_) for z_ in np.linspace(.06, 2.35, 5)], .014, mat('wood', '#4a3018', .8), 'hand_r', 5); tip = obj('tip', [(hr[0] + x_, hr[1] - .02 + y_, z_) for x_, y_, z_ in ((0, 0, 2.66), (.028, 0, 2.42), (0, .008, 2.42), (-.028, 0, 2.42), (0, -.008, 2.42), (0, 0, 2.33))], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], mat('steel', '#c3c7cc'), False); skin_to(tip, 'hand_r'); keep += [sp, tip]
+    # A fist holds a shaft across the palm, along the line of the knuckles. GK is that line (towards the thumb), GC the middle of the closed hand.
+    FN_ = ('index', 'middle', 'ring', 'pinky'); GK = {q_: (bones[f'index_01_{q_}'].head_local - bones[f'pinky_01_{q_}'].head_local).normalized() for q_ in 'lr'}; GC = {q_: sum((bones[f'{f_}_01_{q_}'].head_local + bones[f'{f_}_03_{q_}'].tail_local for f_ in FN_), Vector()) / 8 for q_ in 'lr'}
+    k3 = GK['r']; kx = k3.cross(Vector((0, 0, 1))).normalized(); ky = k3.cross(kx); on_ = lambda x_, y_, t_: tuple(GC['r'] + kx * x_ + ky * y_ + k3 * t_); log('grip', [round(v_, 2) for v_ in k3], [round(v_, 2) for v_ in GC['r']])
+    sp = tube('spear', [on_(0, 0, t_) for t_ in np.linspace(-1.0, 1.34, 5)], .014, mat('wood', '#4a3018', .8), 'hand_r', 6); tip = obj('tip', [on_(x_, y_, z_) for x_, y_, z_ in ((0, 0, 1.66), (.030, 0, 1.42), (0, .008, 1.42), (-.030, 0, 1.42), (0, -.008, 1.42), (0, 0, 1.32))], [(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 1), (5, 2, 1), (5, 3, 2), (5, 4, 3), (5, 1, 4)], mat('steel', '#c3c7cc'), False); skin_to(tip, 'hand_r'); keep += [sp, tip]
     [o.select_set(True) for o in keep]; bpy.context.view_layer.objects.active = keep[0]; SPN = len(sp.data.vertices) + len(tip.data.vertices); SPV = np.arange(SPN); keep.sort(key=lambda o: o in (sp, tip)); bpy.context.view_layer.objects.active = keep[0]; bpy.ops.object.join(); low = bpy.context.object; me = low.data; me.calc_loop_triangles(); nv = len(me.vertices); vm = np.zeros((nv, 4), 'f4'); vm[:, :3] = .1
     for p_ in me.polygons:
         k = me.materials[p_.material_index]; b_ = k.node_tree.nodes['Principled BSDF']; col = b_.inputs['Base Color'].default_value[:3] if k.name != 'skinGame' else (.24, .13, .08)
@@ -603,8 +623,9 @@ if c.get('hem'):
         b = pb[name]; upd(); mw = b.matrix.copy(); h_ = mw.translation.copy(); b.matrix = Matrix.Translation(h_ + Vector(move)) @ Euler((math.radians(rx), math.radians(ry), math.radians(rz))).to_matrix().to_4x4() @ Matrix.Translation(-h_) @ mw; upd()
     def leg(s, y, z, pitch):
         hp_ = pb['thigh_' + s].head.copy(); t_ = Vector((ank[s].x * .85, ank[s].y + y, z)); d_ = t_ - hp_; r_ = min(d_.length, (L1[s] + L2[s]) * .998); d_.normalize(); a_ = (L1[s] ** 2 - L2[s] ** 2 + r_ * r_) / (2 * r_); f_ = Vector((.10 if s == 'l' else -.10, -1, 0)); f_ = (f_ - f_.dot(d_) * d_).normalized(); kn_ = hp_ + d_ * a_ + f_ * math.sqrt(max(0, L1[s] ** 2 - a_ * a_)); aim('thigh_' + s, kn_ - hp_); aim('calf_' + s, hp_ + d_ * r_ - kn_); aim('foot_' + s, Euler((math.radians(pitch), 0, 0)).to_matrix() @ fdir[s])
-    def spear(d):
-        b = pb['hand_r']; upd(); m3 = b.matrix.to_3x3(); now = (m3 @ rest['hand_r'].to_3x3().inverted()) @ Vector((0, 0, 1)); b.matrix = Matrix.Translation(b.matrix.translation) @ (now.rotation_difference(Vector(d).normalized()).to_matrix() @ m3).to_4x4(); upd()
+    def spear(d, s='r'):
+        b = pb['hand_' + s]; upd(); m3 = b.matrix.to_3x3(); now = (m3 @ rest['hand_' + s].to_3x3().inverted()) @ GK[s]; b.matrix = Matrix.Translation(b.matrix.translation) @ (now.rotation_difference(Vector(d).normalized()).to_matrix() @ m3).to_4x4(); upd()
+    def held(s): upd(); return pb['hand_' + s].matrix @ rest['hand_' + s].inverted() @ GC[s]
     ss_ = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(min(1, max(0, (x - a) / (b - a))))
     def gait(ph, stride, duty, lift, drop, bob, lean, arm, elbow_, kick, hold='low'):
         for b in pb: b.matrix_basis = Matrix.Identity(4)
@@ -622,12 +643,13 @@ if c.get('hem'):
                 spin('upperarm_' + s, -14 + 3 * math.sin(2 * w_), 0, -sg * 10); spin('lowerarm_' + s, -44 + 4 * math.sin(2 * w_ + 1), 0, -sg * 34); continue
             lag = w_ - (.45 if kick < .2 else .15); sw = sg * math.cos(lag); k_ = .45 if s == 'r' else 1
             if hold == 'slope' and s == 'r': spin('upperarm_r', -12 + 4 * sw); spin('lowerarm_r', -96 + 4 * math.sin(2 * w_), 0, 10); continue
+            if s == 'r': spin('upperarm_r', arm * sw * (.35 if kick < .2 else .30) + 4); spin('lowerarm_r', (-58 if kick < .2 else -20) + 3 * math.sin(2 * w_)); continue  # the arm with the spear hardly swings
             spin('upperarm_' + s, arm * sw * k_ + (6 if arm > 25 else 2)); spin('lowerarm_' + s, -elbow_ - max(0, -sg * math.cos(lag - .35)) * arm * .7 * k_ - (8 if s == 'r' else 0)); spin('hand_' + s, 0)
-        spear((-.10, -.86, .42 + .05 * math.sin(2 * w_)) if kick > .2 else (-.05 + .02 * math.sin(w_), .62 + .03 * math.sin(2 * w_), .78) if hold == 'slope' else (-.02, -.16 + .03 * math.sin(w_), 1))
+        spear((-.06, -.97, .16 + .05 * math.sin(2 * w_)) if kick > .2 else (-.05 + .02 * math.sin(w_), .62 + .03 * math.sin(2 * w_), .78) if hold == 'slope' else (-.02, -.16 + .03 * math.sin(w_), 1))
         if hold == 'tied': spin('neck_01', 14); spin('head', 16 + 3 * math.sin(w_), 0, 3 * math.sin(w_))
     def idle(ph):
         for b in pb: b.matrix_basis = Matrix.Identity(4)
-        w_ = 2 * math.pi * ph; spin('pelvis', 0, 1.0 * math.sin(w_), 1.5 * math.sin(w_), (.018 * math.sin(w_), 0, -.012)); spin('spine_02', -.8 * math.sin(2 * w_)); spin('spine_03', -1.2 * math.sin(2 * w_), 0, -1.2 * math.sin(w_)); spin('head', 1.2 * math.sin(2 * w_ + 1), 0, 7 * math.sin(w_ + .6)); [leg(s, 0, ank[s].z, 0) for s in 'lr']; spin('lowerarm_r', -9); spear((0, -.02, 1))
+        w_ = 2 * math.pi * ph; spin('pelvis', 0, 1.0 * math.sin(w_), 1.5 * math.sin(w_), (.018 * math.sin(w_), 0, -.012)); spin('spine_02', -.8 * math.sin(2 * w_)); spin('spine_03', -1.2 * math.sin(2 * w_), 0, -1.2 * math.sin(w_)); spin('head', 1.2 * math.sin(2 * w_ + 1), 0, 7 * math.sin(w_ + .6)); [leg(s, 0, ank[s].z, 0) for s in 'lr']; spin('upperarm_r', 4 + .6 * math.sin(w_)); spin('lowerarm_r', -60); spear((0, -.03, 1))
     def base():
         for b in pb: b.matrix_basis = Matrix.Identity(4)
     L3 = {s: (rest['lowerarm_' + s].translation - rest['upperarm_' + s].translation).length for s in 'lr'}; L4 = {s: (rest['hand_' + s].translation - rest['lowerarm_' + s].translation).length for s in 'lr'}
@@ -658,7 +680,7 @@ if c.get('hem'):
         for b, f in (('neck_01', .42), ('head', .46)): spin(b, -(pp + cp) * f, 0, -(py + cy) * f)  # his eyes never leave the other man
         for s, k in (('l', 'lf'), ('r', 'rf')):
             y = curve(DU[k], ph)[0]; v = abs(curve(DU[k], ph + .008)[0] - curve(DU[k], ph - .008)[0]) / .016; up_ = math.tanh(v / 2.2); back = max(0, y - hy - .22) * 70; leg(s, y, ank[s].z + .055 * up_ + .0012 * back, back - 8 * up_ * (s == 'l'))
-        p = Vector(curve(DU['rh'], ph - .02)); d = Vector(curve(DU['sd'], ph - .028)).normalized(); hand('r', p, (-.8, .7, -.5)); hand('l', p + d * .40 + Vector((0, 0, -.02)), (.7, .1, -1)); spear(d)
+        p = Vector(curve(DU['rh'], ph - .02)); d = Vector(curve(DU['sd'], ph - .028)).normalized(); hand('r', p, (-.8, .7, -.5)); spear(d); on = held('r') + d * .44; hand('l', on, (.7, .1, -1)); spear(d, 'l'); hand('l', on - (held('l') - pb['hand_l'].head), (.7, .1, -1)); spear(d, 'l')  # both fists close on the same shaft
     FA = dict(  # struck in the chest, a step back, the knees go, and he comes down on his face
         hip=[(0, (.05, .16, -.13)), (.10, (.03, .27, -.10)), (.24, (0, .24, -.17)), (.42, (.02, .12, -.44)), (.56, (.03, .02, -.52)), (.76, (.03, -.16, -.70)), (.86, (.03, -.20, -.765)), (1, (.03, -.20, -.77))],
         tw=[(0, (0, -4, 0, 10)), (.10, (-8, -12, -20, -10)), (.24, (4, 6, -12, -4)), (.42, (6, 16, 6, 8)), (.56, (20, 20, 16, 10)), (.76, (74, 20, 12, 8)), (.86, (86, 18, 3, 4)), (1, (86, 18, 2, 4))],
@@ -684,7 +706,7 @@ if c.get('hem'):
     def ride(ph):  # knees out and forward, hips taking up the horse
         base(); w_ = 2 * math.pi * ph; spin('pelvis', 10 + 5 * math.sin(w_), 0, 0, (0, .03 * math.cos(w_), .035 * math.sin(w_))); spin('spine_01', 8 - 3 * math.sin(w_)); spin('spine_03', 6 - 4 * math.sin(w_), 0, 5); spin('neck_01', -14); spin('head', -6 - 2 * math.sin(w_))
         for s, sg in (('l', 1), ('r', -1)): aim('thigh_' + s, Vector((sg * .52, -.62, -.46))); aim('calf_' + s, Vector((sg * .02, .36, -.93))); aim('foot_' + s, Euler((math.radians(-6), 0, 0)).to_matrix() @ fdir[s])
-        spin('upperarm_l', -28 + 6 * math.sin(w_)); spin('lowerarm_l', -52, 0, 12); spin('upperarm_r', -12 + 6 * math.sin(w_)); spin('lowerarm_r', -66); spear((-.10, -.88, .34 + .05 * math.sin(w_)))
+        spin('upperarm_l', -28 + 6 * math.sin(w_)); spin('lowerarm_l', -52, 0, 12); spin('upperarm_r', -12 + 6 * math.sin(w_)); spin('lowerarm_r', -66); spear((-.08, -.42 + .05 * math.sin(w_), .90))
     W_ = dict(stride=1.30, duty=.63, lift=.070, drop=.040, bob=.020, lean=5, arm=22, elbow_=14, kick=.02)
     CL = {'walk': (32, 1.30, lambda p_: gait(p_, **W_)), 'run': (26, 2.45, lambda p_: gait(p_, 2.45, .36, .20, .085, .040, 17, 40, 74, .34)), 'idle': (12, 0, idle), 'fight': (60, 0, fight), 'fall': (32, 0, fall), 'ride': (12, 0, ride), 'march': (22, 1.36, lambda p_: gait(p_, **{**W_, 'stride': 1.36, 'lean': 7, 'arm': 26, 'hold': 'slope'})), 'trudge': (22, .92, lambda p_: gait(p_, .92, .68, .045, .065, .014, 15, 0, 0, .02, 'tied')), 'kneel': (14, 0, kneel)}; fr_P, fr_N, meta, st_ = [], [], {}, 0
     for nm, (F_, stride, fn_) in CL.items():

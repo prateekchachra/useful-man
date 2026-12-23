@@ -2,7 +2,7 @@
 export const SCENES2 = [
 // ------------------------------------------------------------------ 6. OTRAR
 {
-  id: 'watch', lv: 5, trial: true, timed: 26, who: 'sentry', title: 'The North Post', place: 'The siege of Otrar, before dawn. Winter 1219', set: 'watch',
+  id: 'watch', lv: 11, trial: true, timed: 26, who: 'sentry', title: 'The North Post', place: 'The siege of Otrar, before dawn. Winter 1219', set: 'watch',
   intro: ['The governor of Otrar robbed and killed a caravan of four hundred and fifty merchants. The Shah then killed the envoy who came to complain. So the whole army has come.', 'It is the fifth month of the siege. You are forty-eight, and you carry the night roll from post to post.', 'The law says that a guard who sleeps on watch must die. The guard at the north post is asleep.'],
   start: 'woke',
   nodes: {
@@ -34,7 +34,7 @@ export const SCENES2 = [
   },
 },
 {
-  id: 'otrar', lv: 5, who: 'princes', title: 'Two Brothers', place: 'Otrar, February 1220. The siege camp', set: 'otrar',
+  id: 'otrar', lv: 11, who: 'princes', title: 'Two Brothers', place: 'Otrar, February 1220. The siege camp', set: 'otrar',
   intro: ['Otrar stands on a hill of its own ruins, twenty metres high. It has held for five months, and so has the quarrel outside it.', 'Before this war, the Khan had to name an heir. Chagatai fought about it so bitterly that they settled on a third brother, Ogedei. You once held the lamp while they burned his wound shut.', 'They have been left here to take the city together. Both of them turn to look at you.'],
   clues: [
     { id: 'scar', label: 'Ogedei\'s neck', at: 'face', text: 'The scar from the sands. He touches it when his brother says the word "coward".' },
@@ -78,7 +78,7 @@ export const SCENES2 = [
 },
 // ------------------------------------------------------------------ 7. BUKHARA
 {
-  id: 'books', lv: 6, trial: true, timed: 28, who: 'scholar', title: 'The Chests of Books', place: 'Bukhara, beside the great mosque. February 1220', set: 'bukhara',
+  id: 'books', lv: 12, trial: true, timed: 28, who: 'scholar', title: 'The Chests of Books', place: 'Bukhara, beside the great mosque. February 1220', set: 'bukhara',
   intro: ['The Khan crossed a desert that nobody crosses, and came out behind the Shah\'s whole army. Bukhara opened its gates in three days.', 'They have emptied the book chests in the mosque so that the horses can eat out of them. Now the wooden streets have caught fire.', 'You have one handcart, and perhaps a quarter of an hour. An old man is trying to lift a chest.'],
   start: 'lift',
   nodes: {
@@ -110,7 +110,7 @@ export const SCENES2 = [
   },
 },
 {
-  id: 'stores', lv: 6, who: 'saran', title: 'The Woman Who Feeds Them', place: 'Outside the citadel of Bukhara, night', set: 'stores',
+  id: 'stores', lv: 12, who: 'saran', title: 'The Woman Who Feeds Them', place: 'Outside the citadel of Bukhara, night', set: 'stores',
   intro: ['The city has fallen, but its citadel, the Ark, is still holding out. The army will be here for another week, and it has to eat.', 'There are forty pots and four hundred mouths, and one woman is counting all of it on a knotted cord. Sparks keep landing on her sacks.', 'You need her signature on a page. She has not looked up.'],
   clues: [
     { id: 'cord', label: 'The knotted cord', at: 'hand', text: 'She has started the same count three times. Somebody keeps interrupting her.' },
@@ -152,7 +152,7 @@ export const SCENES2 = [
 },
 // ------------------------------------------------------------------ 8. SAMARKAND
 {
-  id: 'levy', lv: 7, trial: true, timed: 26, who: 'father', title: 'Fifty Names by Noon', place: 'Samarkand, March 1220. In front of the walls', set: 'levy',
+  id: 'levy', lv: 13, trial: true, timed: 26, who: 'father', title: 'Fifty Names by Noon', place: 'Samarkand, March 1220. In front of the walls', set: 'levy',
   intro: ['Samarkand is the Shah\'s great city. It has eight iron gates, a huge garrison, and twenty war elephants.', 'The Mongols have a way of taking walls. They make the prisoners from the last city walk in front.', 'You hold the list for the first row. It needs fifty names by noon. A man has pushed his way to the front.'],
   start: 'son',
   nodes: {
@@ -184,7 +184,7 @@ export const SCENES2 = [
   },
 },
 {
-  id: 'daud', lv: 7, who: 'daud', title: 'The Man Who Smiles', place: 'Samarkand, midnight. Beyond the firelight', set: 'daud',
+  id: 'daud', lv: 13, who: 'daud', title: 'The Man Who Smiles', place: 'Samarkand, midnight. Beyond the firelight', set: 'daud',
   intro: ['The garrison rode out and was slaughtered. Then the city opened its gates. Thirty thousand craftsmen are being sorted into lines.', 'You bent a rule at Bukhara, and perhaps you bent one here at noon. You thought that nobody had seen.', 'Somebody puts a hand on your shoulder in the dark.'],
   clues: [
     { id: 'smile', label: 'His smile', at: 'face', text: 'It never reaches his eyes, and it stops the moment a guard walks past.' },
@@ -225,7 +225,7 @@ export const SCENES2 = [
 },
 // ------------------------------------------------------------------ 9. NISHAPUR
 {
-  id: 'nishapur', lv: 8, who: 'tolui', title: 'The Widow\'s City', place: 'Nishapur, Iran. April 1221. The assault', set: 'nishapur', timed: 24,
+  id: 'nishapur', lv: 14, who: 'tolui', title: 'The Widow\'s City', place: 'Nishapur, Iran. April 1221. The assault', set: 'nishapur', timed: 24,
   intro: ['In November an arrow from this wall killed the Khan\'s son-in-law. The army has come back for it.', 'Stones are flying both ways. You are in the open, and the man who is giving the orders has not slept.', 'Nobody here will wait while you think.'],
   clues: [
     { id: 'arrow', label: 'The broken arrow', at: 'hand', text: 'It is old, and black at the tip. It is not from today. He has carried it since November.' },
@@ -267,7 +267,7 @@ export const SCENES2 = [
   },
 },
 {
-  id: 'list', lv: 8, trial: true, timed: 26, who: 'archer', title: 'The Man Who Shot Toquchar', place: 'Inside Nishapur, before the horns', set: 'breach',
+  id: 'list', lv: 14, trial: true, timed: 26, who: 'archer', title: 'The Man Who Shot Toquchar', place: 'Inside Nishapur, before the horns', set: 'breach',
   intro: ['The wall is down. You are inside with a pen and a list. Whoever is on the list as a craftsman will be led out. Everyone else will not.', 'You are running. You have room for a few more names, and then the horns will sound.', 'A man steps out of a doorway and catches hold of your arm.'],
   start: 'carpenter',
   nodes: {
@@ -301,7 +301,7 @@ export const SCENES2 = [
 },
 // ------------------------------------------------------------------ 10. THE INDUS
 {
-  id: 'bank', lv: 9, trial: true, timed: 28, who: 'captain', title: 'Eleven at the Water', place: 'The bank of the Indus, 24 November 1221', set: 'bank',
+  id: 'bank', lv: 16, trial: true, timed: 28, who: 'captain', title: 'Eleven at the Water', place: 'The bank of the Indus, 24 November 1221', set: 'bank',
   intro: ['The Shah\'s son, Jalal al-Din, turned round here and fought, with thirty thousand men and a river behind him. He lost.', 'The order is that nobody on this bank is to be left alive. You are fifty years old. You have seen this order before.', 'A captain of a hundred has eleven boys on their knees at the edge of the water. His sword is already out.'],
   start: 'order',
   nodes: {
@@ -335,7 +335,7 @@ export const SCENES2 = [
   },
 },
 {
-  id: 'khan', lv: 9, who: 'khan', title: 'The Number', place: 'Above the Indus, evening', set: 'khan',
+  id: 'khan', lv: 16, who: 'khan', title: 'The Number', place: 'Above the Indus, evening', set: 'khan',
   intro: ['Jalal al-Din rode his horse off the cliff, in full armour, and swam. The Khan would not let anybody shoot. He pointed at him and said that every father should have a son like that.', 'Then the killing on the bank went on.', 'Now he is sitting by a fire on the cliff, mending a strap. You were sixteen when you first carried his water. He has asked for you, and for nobody else.'],
   clues: [
     { id: 'strap', label: 'The strap', at: 'hand', text: 'A thousand men would mend it for him. It is the one he had at the sands, and he has mended it himself every time.' },

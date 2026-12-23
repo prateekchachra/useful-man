@@ -36,7 +36,25 @@ export const MOODS = {
   calm: { g: [['weigh', 1, 3], ['sweep', 1, 1.5], ['weigh', 2, 1.5], ['chest', 1, 1]], size: .7, gap: 1.15, snap: 5.5, rest: null },
 }
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion()
-export function hands(g, bones, { calm = 1, only } = {}) {
+// A closed hand. The thing held lies across the palm, along the line of the knuckles; every joint is bent until the finger touches it.
+// Returns where that line runs, in the hand's own space, and the bend of each joint. Worked out once, from the real shape of this hand.
+const NAMES = ['index', 'middle', 'ring', 'pinky']
+export function grip(g, bones, s, radius) {
+  const hand = bones['hand_' + s], J = (f, j) => bones[`${f}_0${j}_${s}`]; if (!hand || !NAMES.every(f => J(f, 1) && J(f, 3))) return null; g.updateMatrixWorld(true)
+  const inv = hand.matrixWorld.clone().invert(), H = b => b.getWorldPosition(V()).applyMatrix4(inv), sz = g.getWorldScale(V()).y, k1 = NAMES.map(f => H(J(f, 1))), mid = k1.reduce((a, b) => a.add(b), V()).multiplyScalar(1 / 4), axis = H(J('index', 1)).sub(H(J('pinky', 1))).normalize(), out = mid.clone().addScaledVector(axis, -mid.dot(axis)).normalize(), curled = NAMES.map(f => H(J(f, 3))).reduce((a, b) => a.add(b), V()).multiplyScalar(1 / 4).sub(mid)
+  const palm = curled.clone().addScaledVector(axis, -curled.dot(axis)).addScaledVector(out, -curled.dot(out)).normalize(), unit = 1 / hand.getWorldScale(V()).y, R = (radius + .0095) * unit // flesh between the bone and the shaft
+  const at = mid.clone().addScaledVector(palm, R + .004 * unit).addScaledVector(out, .006 * unit), off = p => { const d = p.clone().sub(at); return d.addScaledVector(axis, -d.dot(axis)) }, pose = [], turn = V().crossVectors(out, palm).normalize() // bending: from pointing out, towards the palm
+  for (const f of NAMES) { const P = [1, 2, 3].map(j => H(J(f, j))), tip = P[2].clone().add(P[2].clone().sub(P[1]).multiplyScalar(.85)); P.push(tip); for (let j = 0; j < 3; j++) { let best = 1e9, ang = 0; for (let a = -.5; a <= 1.75; a += .02) { const q = P[j + 1].clone().sub(P[j]).applyAxisAngle(turn, a).add(P[j]), m = q.clone().add(P[j]).multiplyScalar(.5), e = Math.abs(off(q).length() - R * 1.08) + Math.max(0, R * .93 - off(m).length()) * 4 + Math.abs(a) * .0004 * unit; if (e < best) { best = e; ang = a } } for (let i = j + 1; i < 4; i++) P[i].sub(P[j]).applyAxisAngle(turn, ang).add(P[j]); const b = J(f, j + 1), w = b.getWorldQuaternion(Qt()), hw = hand.getWorldQuaternion(Qt()); pose.push({ b, q: b.userData.q.clone().multiply(Qt().setFromAxisAngle(turn.clone().applyQuaternion(hw).applyQuaternion(w.invert()).normalize(), ang)) }) } }
+  // the thumb crosses over the top of the fingers from the other side
+  const t1 = J('thumb', 1), t2 = J('thumb', 2), t3 = J('thumb', 3); if (t1 && t2 && t3) { const P = [t1, t2, t3].map(H), tip = P[2].clone().add(P[2].clone().sub(P[1]).multiplyScalar(.9)), hw = hand.getWorldQuaternion(Qt()), want = at.clone().addScaledVector(palm, R * .75).addScaledVector(out, R * .75).addScaledVector(axis, .021 * unit); let best = 1e9, sol = null; const rel = b => hw.clone().invert().multiply(b.getWorldQuaternion(Qt()))
+    for (let a = -.9; a <= .9; a += .15) for (let c = -.9; c <= .9; c += .15) for (let e = -.2; e <= .9; e += .15) { const q1 = Qt().setFromAxisAngle(axis, a).multiply(Qt().setFromAxisAngle(turn.clone().cross(out).normalize(), c)), p2 = P[1].clone().sub(P[0]).applyQuaternion(q1).add(P[0]), p3 = P[2].clone().sub(P[0]).applyQuaternion(q1).add(P[0]), pt = tip.clone().sub(P[0]).applyQuaternion(q1).add(P[0]), q2 = Qt().setFromAxisAngle(axis, e), z = pt.clone().sub(p2).applyQuaternion(q2).add(p2), y3 = p3.clone().sub(p2).applyQuaternion(q2).add(p2), err = z.distanceTo(want) + Math.max(0, R - off(y3).length()) * 3 + (Math.abs(a) + Math.abs(c) + Math.abs(e)) * .0012 * unit; if (err < best) { best = err; sol = [q1, q2.clone()] } }
+    const [q1, q2] = sol, loc = (b, q) => { const r0 = rel(b); return b.userData.q.clone().multiply(r0.clone().invert().multiply(q).multiply(r0)) }; pose.push({ b: t1, q: loc(t1, q1) }, { b: t2, q: loc(t2, q1.clone().invert().multiply(q2).multiply(q1)) }) }
+  const m = Qt().setFromUnitVectors(V(0, 1, 0), axis), face = palm.clone().applyQuaternion(m.clone().invert()); m.multiply(Qt().setFromAxisAngle(V(0, 1, 0), Math.atan2(face.x, face.z))) // y along the shaft, z out of the palm
+  return { at, axis, quat: m, hand, close() { for (const x of pose) x.b.quaternion.copy(x.q) } }
+}
+// Arms that carry something the whole time: a spear stood upright beside the foot.
+const CARRY = { spear: [[.30, -.93, .06], [.16, -.10, 1]] }
+export function hands(g, bones, { calm = 1, only, carry } = {}) {
   if (!bones.upperarm_r || !bones.hand_r) return null
   g.updateMatrixWorld(true); const inv = Qt().copy(g.getWorldQuaternion(Qt())).invert(), at = n => g.worldToLocal(bones[n].getWorldPosition(V())), arms = ['r', 'l'].map(s => {
     const k = s === 'r' ? -1 : 1, sh = at('upperarm_' + s), el = at('lowerarm_' + s), wr = at('hand_' + s), dir = n => inv.clone().multiply(bones[n + '_' + s].getWorldQuaternion(Qt())), fingers = []
@@ -53,7 +71,7 @@ export function hands(g, bones, { calm = 1, only } = {}) {
   function update(dt, t, talking, m) {
     if (dt <= 0) return; mood = m; const M = MOODS[mood] || MOODS.calm; wait -= dt; if (now) { if (phase > 0) phase -= dt; else if ((hold -= dt) < 0) now = null }
     const P = now && now.a[phase > 0 ? 'from' : 'to'], rest = M.rest && A[M.rest[0]].to
-    arms.forEach((a, i) => { if (P && (now.two || i === now.first)) set(a, P, now.size); else if (rest && (M.rest[1] === 2 || i === side) && !(only && a.s !== only)) set(a, rest, M.rest[2] * calm * (talking ? 1 : .8)); else a.gw = 0 })
+    arms.forEach((a, i) => { if (carry && a.s === 'r') { set(a, [...CARRY[carry], 0, 1, 1], 1); a.w = 1; return } if (P && (now.two || i === now.first)) set(a, P, now.size); else if (rest && (M.rest[1] === 2 || i === side) && !(only && a.s !== only)) set(a, rest, M.rest[2] * calm * (talking ? 1 : .8)); else a.gw = 0 })
     g.getWorldQuaternion(gq); const n = Math.min(4, Math.ceil(dt / .012)), h = dt / n, sn = M.snap * (now && phase <= 0 ? 1.25 : .8)
     for (const a of arms) {
       const P = a.goal, big = a.w * (M.shake || 0), jx = big * (Math.sin(t * 37 + a.k) * .022 + Math.sin(t * 53) * .014), jy = big * Math.sin(t * 43 + a.k * 2) * .024; if (P) { // springs: a little overshoot at the end of each strike gives the hands weight

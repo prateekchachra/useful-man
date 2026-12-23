@@ -12,11 +12,16 @@ All recordings, cut and mixed by `tools/foley.py`. Nothing is synthesised.
 - Fires, explosions and the battle cries: HeatDish, public domain.
 
 ## Voices (`public/audio/v/`)
-All 560 lines were spoken by Kokoro-82M, a speech model licensed Apache 2.0, run on this computer with `tools/voices.py`. No real actor is imitated.
+All 1,275 lines were spoken by Kokoro-82M, a speech model licensed Apache 2.0, run on this computer with `tools/voices.py`. No real actor is imitated.
 To use other recordings, replace the mp3 files under the same names and run `tools/voice_index.py`.
 
 ## Maps (`public/map/`)
 Coast, rivers, lakes and relief: Natural Earth, public domain. Reservoirs are left out, and the Aral Sea is drawn at its older size.
+
+## Old pictures (`public/pics/`)
+Cropped and shrunk for the cuts between places. All are marked public domain at their source unless noted.
+- From Wikimedia Commons (https://commons.wikimedia.org): A Rider on the Yam and Pursuit by Mongol Warriors (Diez Albums, 1300s); a Mongol siege (early 1300s); four leaves of the Jami al-tawarikh (late 1300s): the people of Balkh leaving the city (folio 84), the battle on the Indus (folio 86), the great feast (folio 89) and the pavilion at Karakorum (folio 21); Jalal al-Din facing Genghis Khan (MS. Dorn 289); Jalal al-Din crossing the Indus (1596 to 1600); the battle of La Forbie (1200s); entertainers from a Moon-Water Guanyin, Khara-Khoto (900s to 1200s); Juyongguan, from The Book of Ser Marco Polo (1903, "no known restrictions").
+- From the Cleveland Museum of Art, CC0: The siege of Arbela, from a Chingiz-nama (1947.502); Streets and Shops in the Tartar city of Pekin (2026.60).
 
 ## Pictures and bodies
 Surfaces and skies: Poly Haven, CC0. Bodies: MakeHuman / MPFB, CC0. Buildings, armour, horses and props were modelled in Blender for this game.

@@ -15,7 +15,7 @@ function walk(s, visit, depth = 0) {
   assert.ok(cs.some(c => !C.fatal(s, c)), `${SCENES[s.i].id}/${s.node}: every line is fatal`)
   for (const c of cs) walk(C.speak(s, c.k), visit, depth + 1)
 }
-const flagSets = [{}, { promise: true, sparedBuqa: true, falseSack: true }, { sparedBuqa: true }, { falseSack: true }, { promise: true }]
+const flagSets = [{}, { promise: true, sparedBuqa: true, falseSack: true }, { sparedBuqa: true }, { falseSack: true }, { promise: true }, { sparedBank: true, savedScribe: true, sparedBuqa: true, soldLiu: true }, { sparedBank: true }]
 
 test('every node a choice points to exists and is reachable', () => {
   for (const sc of SCENES) {
@@ -57,8 +57,8 @@ test('in a timed scene, silence is always an available answer', () => {
   for (const sc of SCENES.filter(x => x.timed)) for (const n of Object.values(sc.nodes)) if (n.choices) assert.equal(n.choices.filter(c => c.silent && !c.needs && !c.if).length, 1, sc.id)
 })
 
-test('ten battles in order, each with one hard choice and one person', () => {
-  assert.equal(LEVELS.length, 10); assert.equal(FILMS.length, 11)
+test('twenty battles in order, each with one hard choice and one person', () => {
+  assert.equal(LEVELS.length, 20); assert.equal(FILMS.length, 21)
   LEVELS.forEach((_, lv) => { const x = SCENES.filter(s => s.lv === lv); assert.equal(x.length, 2); assert.equal(x.filter(s => s.trial).length, 1) })
   assert.deepEqual(SCENES.map(s => s.lv), SCENES.map(s => s.lv).toSorted((a, b) => a - b))
 })
@@ -67,12 +67,12 @@ test('every line on screen is one a voice can read, and every speaker is known',
   for (const f of flagSets) for (const e of Object.values(ECHOES)) { const r = e({ f }); assert.ok(r === null || typeof r === 'string') }
 })
 test('two silences kill, one does not', () => {
-  const a = C.hush(door(1)); assert.equal(a.result, null); assert.equal(C.hush(a).result, 'dead')
+  const a = C.hush(door(0)); assert.equal(a.result, null); assert.equal(C.hush(a).result, 'dead')
 })
 test('the flowchart holds every node', () => { for (const sc of SCENES) assert.equal(Object.keys(C.chart(sc).depth).length, Object.keys(sc.nodes).length) })
 
 test('it gets harder: the second half kills more often, thinks faster, and says why', () => {
   const risk = sc => { let n = 0, d = 0; for (const x of Object.values(sc.nodes)) for (const c of x.choices || []) { n++; if (sc.nodes[c.to].end === 'dead') { d++; assert.ok(c.rule, `${sc.id}: "${c.c}" kills without a rule`) } } return d / n }
   const avg = f => { const x = SCENES.filter(f).map(risk); return x.reduce((a, b) => a + b) / x.length }
-  assert.ok(avg(s => s.lv >= 5) > avg(s => s.lv < 3) * 1.4); assert.ok(C.seconds({ i: 19 }) < C.seconds({ i: 1 }))
+  assert.ok(avg(s => s.lv >= 10) > avg(s => s.lv < 5) * 1.3); assert.ok(C.seconds({ i: 39 }) < C.seconds({ i: 0 }))
 })

@@ -1,5 +1,7 @@
 # The next ten battles
 
+**Built.** All ten are in the game (`src/script3.js`, `src/script4.js`, places in `src/world2.js`, props in `blender/more.py`).
+
 They slot between the ten that exist, in order of date, so the game becomes one life from about 1180 to 1244.
 Dates and details still get checked against sources while each one is written. The narrator says when a story is legend or disputed.
 

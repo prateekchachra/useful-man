@@ -43,8 +43,10 @@ export function forged(m, { plate = false, lacquer = false, tarnish = .5, hammer
         : `diffuseColor.rgb *= 1.+mR*.36; diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(.46,.38,.31), mG*tz.x); diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(1.),diffuseColor.rgb*1.7+.06), max(mE*.75,mS*.6)*(1.-.5*mG)); diffuseColor.rgb*=mO; float rust=smoothstep(.70,.86,mG*.55+g2*.6)*tz.x; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.052,.022)*mO,rust*.8);`)
       .replace('#include <roughnessmap_fragment>', lacquer ? 'float roughnessFactor = mix(roughness+.12*g2, .85, chip);' : 'float roughnessFactor = clamp(roughness + mG*.26*tz.x + mR*.14 + (g2-.5)*.12 - mE*.10 + rust*.4, .16, .95);')
       .replace('#include <metalnessmap_fragment>', lacquer ? 'float metalnessFactor = 0.;' : 'float metalnessFactor = metalness*(1.-rust*.85);')
-      .replace('#include <normal_fragment_maps>', 'normal = bumpy(-vViewPosition, normal, mH, faceDirection);')
-      .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\n clearcoatNormal = normal;\n#endif')
+      .replace('#include <normal_fragment_maps>', `vec3 polish = normal; ${plate ? 'mH += (1.-pow(abs(f.x-.5)*2.,2.)) * .0016 * pf;' : ''} normal = bumpy(-vViewPosition, normal, mH, faceDirection); ${plate ? 'polish = bumpy(-vViewPosition, polish, (1.-pow(abs(f.x-.5)*2.,2.))*.0016*pf + (r1-.5)*(f.y-.5)*.0012*pf, faceDirection);' : ''}`)
+      .replace('#include <clearcoat_normal_fragment_maps>', '#ifdef USE_CLEARCOAT\n clearcoatNormal = normalize(mix(normal, polish, .55));\n#endif')
+      .replace('#include <opaque_fragment>', `{ vec3 rr=inverseTransformDirection(reflect(-normalize(vViewPosition),polish),viewMatrix); float band=smoothstep(-.06,.10,rr.y)*(1.-smoothstep(.16,.62,rr.y)), fr=pow(1.-clamp(dot(polish,normalize(vViewPosition)),0.,1.),4.), clean=1.-mG*.75; // polished metal mirrors the bright line where the sky meets the land
+        vec3 sky=getIBLRadiance(normalize(vViewPosition),polish,.10); outgoingLight+=sky*(band*.55+fr*.8)*clean*mO*${lacquer ? '(.10+.5*fr)' : 'mix(vec3(.45),diffuseColor.rgb*1.6,.7)'}; }\n#include <opaque_fragment>`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectSpecular *= mix(1.,mO,.5);')
   }; m.customProgramCacheKey = () => 'forged' + plate + lacquer; return m
 }

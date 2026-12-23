@@ -28,13 +28,13 @@ export const lines = v => (Array.isArray(v) ? v.map(line) : [v]) // everything a
 // Would this line get you killed? A serious mistake is forgiven once, and only where the story leaves a way back.
 export function fatal(s, c) {
   const a = c.d?.a || 0, to = scene(s).nodes[c.to]
-  return to.end === 'dead' || (a >= (scene(s).lv >= 5 ? 8 : 14) && s.strikes > 0) || // the further you get, the less they forgive
+  return to.end === 'dead' || (a >= (scene(s).lv >= 9 ? 8 : 14) && s.strikes > 0) || // the further you get, the less they forgive
      (a >= 20 && !to.last)
 }
 export function speak(s, k) {
   const c = node(s).choices[k], d = c.d || {}, dies = fatal(s, c)
   const p = { a: cl(s.p.a + (d.a || 0)), t: cl(s.p.t + (d.t || 0)), r: cl(s.p.r + (d.r || 0)) }
-  const g = { w: cl(s.g.w + (d.w || 0)), s: cl(s.g.s + (d.s || 0)) }
+  const g = { w: cl(s.g.w + (d.w || 0) * .55), s: cl(s.g.s + (d.s || 0) * .55) }
   const n = { ...s, p, g, f: { ...s.f, ...c.set }, strikes: s.strikes + ((d.a || 0) >= 14 ? 1 : 0), quiet: 0, told: [...s.told, { at: s.node, k, said: c.t, how: c.how, why: c.why, rule: c.rule, d }], node: c.to }
   if (dies || p.a >= SNAP || g.s >= 100) return { ...n, node: scene(s).nodes[c.to].end === 'dead' ? c.to : 'dead', result: 'dead' }
   if (node(n).end !== undefined) n.result = val(node(n).end, n)
@@ -47,7 +47,7 @@ export function hush(s) {
   const told = [...s.told, { at: s.node, k: -1, said: '(You say nothing.)', how: 'Running out of time', why: 'They needed an answer, even a small one. "Let me think for a moment" would have held them.', rule: 'Always say something. Even "let me think" is an answer.', d: { a: 10 } }]
   return s.quiet || s.p.a + 10 >= SNAP ? { ...s, told, node: 'dead', result: 'dead' } : { ...s, told, quiet: 1, p: { ...s.p, a: cl(s.p.a + 10) } }
 }
-export const seconds = s => { const { timed, lv } = scene(s); return Math.round(timed ? timed * (1 - lv * .012) : 44 - lv * 1.6) } // less time to think, battle by battle
+export const seconds = s => { const { timed, lv } = scene(s); return Math.round(timed ? timed * (1 - lv * .006) : 44 - lv * .85) } // less time to think, battle by battle
 export const echo = s => ECHOES[scene(s).id]?.(s) || null
 // Everything a chapter could have been, for the flowchart: columns of nodes by distance from the start.
 export function chart(sc) {

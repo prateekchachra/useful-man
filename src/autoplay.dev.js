@@ -18,7 +18,7 @@ export async function auto(get, mode) {
     await new Promise(r => setTimeout(r, 60)); const s = get(), h = $('h2')?.textContent; if (h && h !== shown) { shown = h; log.push(h) }
     if ($('#new')) { if (log.length) return log.push('TITLE'); if (!$('#black').classList.contains('on')) press($('#new')); await new Promise(r => setTimeout(r, 300)); continue } if ($('#leave')) { log.push('film'); press($('#leave')); await new Promise(r => setTimeout(r, 400)); continue }
     if ($('#death')) return log.push('DEAD'); if ($('h2') && !$('#cues') && $('#ok')) { if (/Return/.test($('#ok').textContent)) return log.push('END'); press($('#ok')); await new Promise(r => setTimeout(r, 200)); continue }
-    if ($('#next')) { await new Promise(r => setTimeout(r, 120)); document.querySelectorAll('.hot:not(.done)').forEach(press); press($('#next')); continue }
+    if ($('#next')) { for (let i = 0; i < 40 && document.querySelector('.hot:not([style*="top"])'); i++) await new Promise(r => setTimeout(r, 50)); await new Promise(r => setTimeout(r, 120)); document.querySelectorAll('.hot:not(.done)').forEach(press); press($('#next')); continue }
     if ($('.cue') && !$('.cue.picked') && s) { const read = s.read === null && !s.told.length && $('.cue span') === null; const k = read ? C.scene(s).read.options.findIndex(o => o.ok) : pick(s, mode); document.querySelectorAll('.cue').forEach(b => { const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (!b.contains(e)) log.push('COVERED answer by ' + (e?.id || e?.className || e?.tagName)) }); press($(`.cue[data-k="${k}"]`)); await new Promise(r => setTimeout(r, 100)); continue }
     $('#skip')?.click()
   }

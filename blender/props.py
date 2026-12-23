@@ -108,7 +108,7 @@ def wall(name, m, h, tower):
             if tower: d = max(0, 1 - ((x) / 2.2) ** 6); y -= 1.7 * d; z2 += 1.6 * d * j / Mv
             V.append((x, y, z2 + (.25 * nz.noise(Vector((x * 1.3, 7, 1))) if j == Mv else 0)))
     F = [(j * (N + 1) + k, j * (N + 1) + k + 1, (j + 1) * (N + 1) + k + 1, (j + 1) * (N + 1) + k) for j in range(Mv) for k in range(N)]; w = B(name); w.add(V, F, m); T = len(V) - (N + 1); w.add(V[T:] + [(v[0], v[1] + 3, v[2]) for v in V[T:]], [(k, k + 1, N + 2 + k, N + 1 + k) for k in range(N)], m); w.done()
-wall('wall', 'mud', 8.5, False); wall('tower', 'mud', 8.5, True)
+# the walls and towers are in city.py
 # --- horse: skeleton of tapered limbs fused by a voxel remesh
 def horse():
     bpy.ops.object.select_all(action='DESELECT'); bm = bmesh.new()

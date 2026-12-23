@@ -40,12 +40,15 @@ def boom(n, a, r):  # weight under the crack: the same blast, slowed and dulled
     x = cut(n, a, 6, 2.5, r=r); y = cut(n, a, 4, 2, 0, 190, r * .55); m = max(len(x), len(y)); z = np.zeros((m, 2), 'f4'); z[:len(x)] += x * .7; z[:len(y)] += y * .8; return np.tanh(z * 1.2) * .85
 def drum():
     a, b = cut('kick', 0, .88, .5, r=.55), cut('tom', 0, .36, .25, r=.42); n = int(1.8 * SR); z = np.zeros((n, 2), 'f4'); z[:min(n, len(a))] += a[:n]; z[:min(n, len(b))] += b[:n] * .8; ir = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 4)[:, None]; w = np.fft.irfft(np.fft.rfft(z, 2 * n, axis=0) * np.fft.rfft(ir, 2 * n, axis=0), 2 * n, axis=0)[:n]; z = z + eq(w.astype('f4'), 0, 700) * (.25 * rms(z) / rms(w)); z[-SR // 2:] *= np.linspace(1, 0, SR // 2)[:, None]; return (z * (.9 / np.abs(z).max())).astype('f4')
+def blade():  # a choice: the sword leaves its sheath, and rings a little as it comes free
+    a, b = cut('draw', .485, .30, .14, 700, 8500), cut('clash', .93, .32, .30, 2600, 9000, .94); n = int(.62 * SR); z = np.zeros((n, 2), 'f4'); z[:len(a)] += a; o = int(.13 * SR); w = np.linspace(0, 1, int(.03 * SR))[:, None]; b[:len(w)] *= w; z[o:o + len(b)] += b * .22
+    ir = rng.standard_normal((int(.5 * SR), 2)).astype('f4') * np.exp(-np.arange(int(.5 * SR)) / SR * 11)[:, None]; r = np.fft.irfft(np.fft.rfft(z, 2 * n, axis=0) * np.fft.rfft(ir, 2 * n, axis=0), 2 * n, axis=0)[:n]; z = z + r * (.16 * rms(z) / rms(r)); z[-SR // 5:] *= np.linspace(1, 0, SR // 5)[:, None] ** 1.5; return (z * (.8 / np.abs(z).max())).astype('f4')
 SHOTS = {'boom1': lambda: boom('ex1', 0, .9), 'boom2': lambda: boom('ex2', .25, .85), 'boom3': lambda: boom('ex4', 0, .9), 'boom4': lambda: boom('ex3', 0, .8), 'drum': drum,
   **{f'clash{i+1}': (lambda t: lambda: cut('clash', t - .03, 1.1, .4))(t) for i, t in enumerate((.72, 3.44, 6.28, 15.32, 17.62, 19.88))},
   **{f'arrow{i+1}': (lambda t: lambda: cut('arrows', t - .05, .9, .3))(t) for i, t in enumerate((.48, 1.56, 2.64, 3.7))}, 'hit1': lambda: cut('arrowhit', 0, .45, .2), 'hit2': lambda: cut('arrowhit', .54, .4, .2),
   'neigh1': lambda: cut('whinny', .7, 2.6, .5), 'neigh2': lambda: cut('whinny', 5.0, 2.2, .5), 'neigh3': lambda: cut('whinny2', .75, 2.4, .5), 'trumpet1': lambda: cut('trumpet', .98, 2.4, .5), 'trumpet2': lambda: cut('trumpet', 13.9, 2.4, .5),
   'cry1': lambda: cut('cry1', .05, 2.6, .6), 'cry2': lambda: cut('cry2', .05, 2.4, .6), 'cry3': lambda: cut('cry3', .3, 2.2, .7), 'cry4': lambda: cut('cry4', .3, 2.2, .7), 'draw': lambda: cut('draw', .45, 1.4, .4), 'clank': lambda: cut('clank', .3, .5, .25), 'breath': lambda: cut('breath', 1, 6, 1.5),
-  'pick': lambda: cut('wood', 1.44, .22, .14, 90, 5200, .85, .8), 'tick': lambda: cut('sticks', .29, .10, .07, 300, 7000, 1, .7), 'hover': lambda: cut('leather', 2.42, .16, .12, 200, 2600, 1.1, .5), 'page': lambda: cut('paper', .62, .8, .3, 200), 'clue': lambda: cut('wood', 2.36, .30, .2, 140, 3600, 1.25, .7)}
+  'pick': blade, 'tick': lambda: cut('sticks', .29, .10, .07, 300, 7000, 1, .7), 'hover': lambda: cut('draw', 6.93, .11, .09, 1200, 6500, 1., .5), 'page': lambda: cut('paper', .62, .8, .3, 200), 'clue': lambda: cut('draw', 6.92, .24, .17, 900, 8000, 1.08, .7)}
 with ThreadPoolExecutor(5) as X:
     for r in X.map(lambda k: LOOPS[k](), LOOPS): print(*r)
     cuts = list(X.map(lambda k: SHOTS[k](), SHOTS))

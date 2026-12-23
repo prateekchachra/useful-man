@@ -2,7 +2,7 @@
 export const SCENES1 = [
 // ------------------------------------------------------------------ 1. DALAN BALJUT
 {
-  id: 'reeds', lv: 0, trial: true, timed: 26, who: 'nergui', title: 'In the Reeds', place: 'Dalan Baljut, the Seventy Marshes. Around 1187', set: 'reeds',
+  id: 'reeds', lv: 2, trial: true, timed: 26, who: 'nergui', title: 'In the Reeds', place: 'Dalan Baljut, the Seventy Marshes. Around 1187', set: 'reeds',
   intro: ['You are sixteen. You carry water for a young chief called Temujin, and today he lost.', 'You are up to your chest in a marsh. Riders are searching the reeds with spears.', 'The boy beside you cannot stop crying.'],
   start: 'cry',
   nodes: {
@@ -35,7 +35,7 @@ export const SCENES1 = [
   },
 },
 {
-  id: 'dalan', lv: 0, who: 'jamukha', title: 'The Blood Brother', place: 'Dalan Baljut, dusk', set: 'dalan',
+  id: 'dalan', lv: 2, who: 'jamukha', title: 'The Blood Brother', place: 'Dalan Baljut, dusk', set: 'dalan',
   intro: ['There are seventy captives, and there are cauldrons on the fires. You understand what the cauldrons are for.', 'The man who won today is Jamukha. He and Temujin once swore to be brothers.', 'He is walking along the rope. He stops in front of you and the boy.'],
   clues: [
     { id: 'belt', label: 'His belt', at: 'belt', text: 'Gold, and older than the rest of his clothes. It was a gift. Temujin wears one just like it.' },
@@ -84,7 +84,7 @@ export const SCENES1 = [
 },
 // ------------------------------------------------------------------ 2. KHALAKHALJID SANDS
 {
-  id: 'kereit', lv: 1, trial: true, timed: 26, who: 'buqa', title: 'The One Who Is Still Breathing', place: 'Khalakhaljid Sands, night. 1203', set: 'dunes',
+  id: 'kereit', lv: 3, trial: true, timed: 26, who: 'buqa', title: 'The One Who Is Still Breathing', place: 'Khalakhaljid Sands, night. 1203', set: 'dunes',
   intro: ['Sixteen years later. Temujin was betrayed by his oldest ally, and today his army broke on these dunes.', 'You have been sent out with water to find which of the bodies are yours. A sergeant follows you with a spear, for the ones who are not.', 'One of theirs opens his eyes.'],
   start: 'beg',
   nodes: {
@@ -119,7 +119,7 @@ export const SCENES1 = [
   },
 },
 {
-  id: 'sands', lv: 1, who: 'temujin', title: 'Three Empty Saddles', place: 'Khalakhaljid Sands, first light', set: 'sands',
+  id: 'sands', lv: 3, who: 'temujin', title: 'Three Empty Saddles', place: 'Khalakhaljid Sands, first light', set: 'sands',
   intro: ['He has made everyone stand in lines so that he can count who is left.', 'One day the whole world will know him as Genghis Khan. This morning he is a chief who lost.', 'He calls you over. You carried the water, so you saw the faces.'],
   clues: [
     { id: 'row', label: 'Behind him', at: 'back', text: 'He has counted the same row three times. He keeps stopping at the same gap.' },
@@ -168,7 +168,7 @@ export const SCENES1 = [
 },
 // ------------------------------------------------------------------ 3. CHAKIRMAUT
 {
-  id: 'cliff', lv: 2, trial: true, timed: 28, who: 'qutu', title: 'At the Foot of the Cliff', place: 'Mount Naqu, Chakirmaut, before dawn. 1204', set: 'cliff',
+  id: 'cliff', lv: 4, trial: true, timed: 28, who: 'qutu', title: 'At the Foot of the Cliff', place: 'Mount Naqu, Chakirmaut, before dawn. 1204', set: 'cliff',
   intro: ['One year later the last great rival on the steppe, the Naiman, was surrounded on this mountain.', 'In the night they tried to climb down it in the dark. They fell on top of one another.', 'You have been sent to count them. One of them is looking at you.'],
   start: 'knife',
   nodes: {
@@ -203,7 +203,7 @@ export const SCENES1 = [
   },
 },
 {
-  id: 'seal', lv: 2, who: 'tatatunga', title: 'The Man with the Seal', place: 'The Naiman camp, morning', set: 'seal',
+  id: 'seal', lv: 4, who: 'tatatunga', title: 'The Man with the Seal', place: 'The Naiman camp, morning', set: 'seal',
   intro: ['The Naiman are finished. Their khan is dead, and Temujin is about to rule every tribe on the steppe.', 'A clerk was caught in the wreck of the camp, holding on to something small. He will not open his hand.', 'The guards are losing patience. You are the one they send in before they stop asking.'],
   clues: [
     { id: 'seal', label: 'His sleeve', at: 'belt', text: 'A gold seal, pushed up inside it. Two men could take it from him. He knows that too.' },
@@ -252,7 +252,7 @@ export const SCENES1 = [
 },
 // ------------------------------------------------------------------ 4. YEHULING
 {
-  id: 'envoy', lv: 3, who: 'mingan', title: 'The Envoy Who Stayed', place: 'Wild Fox Ridge, on the road to China. 1211', set: 'ridge',
+  id: 'envoy', lv: 7, who: 'mingan', title: 'The Envoy Who Stayed', place: 'Wild Fox Ridge, on the road to China. 1211', set: 'ridge',
   intro: ['He is Genghis Khan now, and you can write. Between his army and the great cities of the Jin there is one mountain pass, and a very large army standing in it.', 'The enemy has sent an officer, under a flag, to deliver an insult.', 'You are the clerk who has to write it down. He is sweating, and it is a cold morning.'],
   clues: [
     { id: 'plaque', label: 'His belt', at: 'belt', text: 'The badge of a Jin officer. He has rubbed it with his thumb so often that the gold has gone.' },
@@ -300,7 +300,7 @@ export const SCENES1 = [
   },
 },
 {
-  id: 'bones', lv: 3, trial: true, timed: 26, who: 'shun', title: 'The Dead Man Who Blinked', place: 'Badger\'s Mouth, after the battle', set: 'bones',
+  id: 'bones', lv: 7, trial: true, timed: 26, who: 'shun', title: 'The Dead Man Who Blinked', place: 'Badger\'s Mouth, after the battle', set: 'bones',
   intro: ['The pass broke. Chroniclers say that the dead lay along the road for a hundred li, which is about fifty kilometres.', 'You are walking beside the cart that collects them, counting. The order is that nobody is to be found alive.', 'One of the dead men blinks.'],
   start: 'blink',
   nodes: {
@@ -334,7 +334,7 @@ export const SCENES1 = [
 },
 // ------------------------------------------------------------------ 5. ZHONGDU
 {
-  id: 'gate', lv: 4, trial: true, timed: 28, who: 'mother', title: 'Forty Sacks', place: 'Under the walls of Zhongdu, now Beijing. Spring 1215', set: 'zhongdu',
+  id: 'gate', lv: 9, trial: true, timed: 28, who: 'mother', title: 'Forty Sacks', place: 'Under the walls of Zhongdu, now Beijing. Spring 1215', set: 'zhongdu',
   intro: ['The capital of the Jin has been shut in for most of a year. The wall is twelve metres high, and nobody can climb it. So the army waits, and lets hunger do it.', 'You are bringing forty sacks of grain along the ditch. They are counted and sealed, for soldiers who are hungry and sick as well.', 'A woman has crawled out through the drain.'],
   start: 'hand',
   nodes: {
@@ -373,7 +373,7 @@ export const SCENES1 = [
   },
 },
 {
-  id: 'judge', lv: 4, who: 'qutuqu', title: 'The Judge\'s Page', place: 'Zhongdu, June 1215. The city is burning', set: 'judge',
+  id: 'judge', lv: 10, who: 'qutuqu', title: 'The Judge\'s Page', place: 'Zhongdu, June 1215. The city is burning', set: 'judge',
   intro: ['The gates have opened. The city will burn for a month.', 'In the middle of it one man has set up a table, and he is writing down what was in the treasury. Shigi Qutuqu writes everything down.', 'He has sent for you by name.'],
   clues: [
     { id: 'book', label: 'The register', at: 'hand', text: 'Ruled by hand, and every line is filled. He trusts what is written more than what is said.' },
