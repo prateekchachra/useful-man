@@ -9,7 +9,7 @@ import * as A from './audio.js'
 import * as L from './loading.js'
 import { map, art } from './map.js'
 import { SCENES, PEOPLE, LEVELS, GROUPS, ledger } from './story.js'
-import { FILMS } from './films.js'
+import { FILMS, WHO } from './films.js'
 import { voiceKey, spoken } from './voicekey.js'
 import { person } from './people.js'
 import { build, FILMSETS, FLY } from './world.js'
@@ -152,6 +152,12 @@ function prepare() { const n = C.node(st), sc = C.scene(st); for (const c of n.c
 
 // ---------- the history between the battles
 const seenFilm = k => (store.get('films20') || []).includes(k)
+// Somebody is named: their portrait comes in on the word, stands above the words, and is never quite still.
+function present(page, w, id, text, sec) {
+  const el = document.createElement('figure'); el.className = 'who' + (w.wide ? ' wide' : ''); el.innerHTML = `${w.bare ? '' : `<div><img class="ghost" src="pics/who/${id}.webp" alt=""><img src="pics/who/${id}.webp" alt=""></div>`}<h3>${w.name}</h3><p>${w.role}</p><p>${w.from}</p>`; page.insertBefore(el, $('#skip'))
+  const fit = () => { el.style.bottom = Math.max(0, innerHeight - $('#say').getBoundingClientRect().top + 16) + 'px' }; fit(); addEventListener('resize', fit); let gone = false; const loaded = Promise.all([...el.querySelectorAll('img')].map(i => i.decode().catch(() => {}))), due = wait(Math.max(0, text.indexOf(w.on)) / text.length * sec * 1000 * .94); Promise.all([loaded, due]).then(() => { if (!gone) el.classList.add('on') })
+  return () => { gone = true; removeEventListener('resize', fit); el.classList.add('off'); setTimeout(() => el.remove(), 800) }
+}
 async function play(k, { again } = {}) {
   if (FAST || (seenFilm(k) && !again)) return; const beats = FILMS[k], lv = LEVELS[k], names = FILMSETS[k]; A.set({ wind: .14 }); let stop = null, skipAll = false, last = 0, turn = 0, kind = ''
   html(`<section id="film"><canvas id="map" aria-hidden="true"></canvas>${lv ? `<div id="card"><p>Battle ${k + 1} of ${LEVELS.length}</p><h2>${lv.name}</h2><p>${lv.when[0].toUpperCase() + lv.when.slice(1)}</p></div>` : ''}<button id="skip" aria-label="Next"></button><div id="say"></div><p id="from"></p><button id="leave">Skip the history</button></section>`)
@@ -175,7 +181,7 @@ async function play(k, { again } = {}) {
       await frames(3); if (covered) { cv.style.opacity = 0; lift(old); setTimeout(() => { if (kind === 'v') { stop?.(); stop = null } }, 1000) } else dissolve(); $('#black').classList.remove('on'); kind = 'v'
     }
     if (on + 1 < order.length) need(on + 1); $('#black').classList.remove('on'); if (!b.p) $('#from').classList.remove('on')
-    $('#say').textContent = b.t; $('#say').classList.add('on'); await speak('narrator', b.t); if (!skipAll) await pause(260); $('#say')?.classList.remove('on'); if (i === 0) $('#card')?.classList.add('gone')
+    $('#say').textContent = b.t; $('#say').classList.add('on'); const bow = b.who && present(page, WHO[b.who], b.who, b.t, sec); await speak('narrator', b.t); if (!skipAll) await pause(260); $('#say')?.classList.remove('on'); bow?.(); if (i === 0) $('#card')?.classList.add('gone')
   }
   // The last picture stays up until the next place is ready to take over from it.
   A.hush(); over = true; store.set('films20', [...new Set([...(store.get('films20') || []), k])]); if (kind !== 'v') { const src = kind === 'm' ? cv : [...page.querySelectorAll('.pic')].at(-1); hold.width = innerWidth; hold.height = innerHeight; const g = hold.getContext('2d'); g.fillStyle = '#0a0706'; g.fillRect(0, 0, 9999, 9999); if (src) { const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, z = Math.max(hold.width / w, hold.height / h); g.drawImage(src, (hold.width - w * z) / 2, (hold.height - h * z) / 2, w * z, h * z) } hold.style.transition = 'none'; hold.style.opacity = 1 } else freeze()
