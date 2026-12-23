@@ -1,5 +1,6 @@
 // Close-up surfaces. Everything is projected from the shape's own resting position, so weave and wear have no seams and never swim.
 import * as THREE from 'three'
+import { low } from './sunlit.js'
 const NZ = `float s1(vec3 p){ p=fract(p*vec3(.1031,.1130,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); }
 float s3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(s1(i),s1(i+vec3(1,0,0)),f.x),mix(s1(i+vec3(0,1,0)),s1(i+vec3(1,1,0)),f.x),f.y),mix(mix(s1(i+vec3(0,0,1)),s1(i+vec3(1,0,1)),f.x),mix(s1(i+vec3(0,1,1)),s1(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float sf(vec3 p){ return s3(p)*.5+s3(p*2.03+5.)*.27+s3(p*4.1+9.)*.15+s3(p*8.3+2.)*.08; }
@@ -10,9 +11,9 @@ const vert = (s, extra = '', set = '') => { s.vertexShader = s.vertexShader.repl
 const T = { value: null }
 
 // Woven, felted or tanned: colour from the scan's light and dark only, so the dye chosen for the person stays true.
-export function fabric(m, { col, nor, rep, k = 1, contrast = 1, wear = .5, dust = '#8a7458', dusty = .5, crease = .0022, scale = 1 }) {
+export function fabric(m, { col, nor, rep, k = 1, contrast = 1, wear = .5, dust = '#8a7458', dusty = .5, crease = .0022, scale = 1, fuzz = .5 }) {
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { fC: { value: col }, fN: { value: nor }, fR: { value: rep }, fK: { value: k }, fW: { value: new THREE.Vector3(contrast, wear, dusty) }, fD: { value: new THREE.Color(dust) }, fS: { value: new THREE.Vector2(crease, scale) } }); vert(s)
+    Object.assign(s.uniforms, { fC: { value: col }, fN: { value: nor }, fR: { value: rep }, fK: { value: k }, fW: { value: new THREE.Vector3(contrast, wear, dusty) }, fD: { value: new THREE.Color(dust) }, fS: { value: new THREE.Vector2(crease, scale) } }); vert(s); low(s, { fuzz })
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 rP, rN; uniform sampler2D fC, fN; uniform float fR, fK; uniform vec3 fW, fD; uniform vec2 fS; ${NZ}
       float ridge(vec3 p){ float n=1.-abs(2.*s3(p)-1.); return n*n; }
       mat3 frame(vec3 p, vec3 N, vec2 u){ vec3 a=dFdx(p),b=dFdy(p); vec2 x=dFdx(u),y=dFdy(u); vec3 q=cross(b,N),r=cross(N,a),t=q*x.x+r*y.x,w=q*x.y+r*y.y; float d=max(dot(t,t),dot(w,w)),c=d==0.?0.:inversesqrt(d); return mat3(t*c,w*c,N); }
@@ -52,7 +53,7 @@ export function forged(m, { plate = false, lacquer = false, tarnish = .5, hammer
 export function coat(color, { dun = 0 } = {}) {
   const c = new THREE.Color(color), m = new THREE.MeshPhysicalMaterial({ color: c, roughness: .62, sheen: .35, sheenRoughness: .4, sheenColor: c.clone().multiplyScalar(1.4), side: THREE.DoubleSide })
   m.onBeforeCompile = s => {
-    vert(s); s.uniforms.dun = { value: dun }
+    vert(s); s.uniforms.dun = { value: dun }; low(s, { fuzz: .75, tone: '#33261a' })
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 rP, rN; uniform float dun; ${NZ}\nvoid main() { float px=length(fwidth(rP)), near=1.-smoothstep(.0012,.006,px); vec3 q=rP; q.y+=sf(rP*6.)*.10; float hair=s3(vec3(q.x*620.,q.y*46.,q.z*330.))*.6+s3(vec3(q.x*240.,q.y*24.+5.,q.z*150.))*.4, clump=sf(vec3(q.x*42.,q.y*13.,q.z*34.));`)
       .replace('#include <map_fragment>', `float leg=smoothstep(.72,.38,rP.y+(clump-.5)*.12), muz=smoothstep(1.24,1.38,rP.z), sock=max(leg,muz*.85); float belly=smoothstep(-.2,-.95,normalize(rN).y)*smoothstep(.6,.8,rP.y); vec3 b=diffuseColor.rgb;
         b*=.72+.36*sf(rP*3.1)+.22*clump; b=mix(b,b*vec3(1.45,1.35,1.2)+.02,belly*.6); b=mix(b,vec3(.022,.016,.012),sock*.88); b=mix(b,vec3(.03,.02,.015),dun*smoothstep(.05,.02,abs(rP.x))*smoothstep(1.2,1.3,rP.y)*step(rP.z,.4)); b*=mix(1.,.62+.76*hair,near); b=mix(b,vec3(.17,.125,.085)*(.6+.6*clump),smoothstep(.42,.05,rP.y)*smoothstep(.35,.6,clump)*.75); diffuseColor.rgb=b;`)

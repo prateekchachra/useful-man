@@ -3,18 +3,19 @@ import { at } from './at.js'
 import * as THREE from 'three'
 import { score } from './speech.js'
 import { fabric, forged } from './surface.js'
+import { low, BUMP } from './sunlit.js'
 import { glb } from './pack.js'
 import { hands } from './gesture.js'
 const tl = new THREE.TextureLoader(), cache = {}
 export function tex(name, map, rep = 1, srgb = map === 'col') { const k = name + map + rep; return cache[k] ||= (() => { const t = tl.load(at(`tex/${name}_${map}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 16; t.userData.keep = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t })() }
 // Light bleeding through skin: soften the terminator and warm it, on top of the baked pores.
-const skinShader = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
-  void RE_Direct_Skin(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r) {
-    RE_Direct_Physical(l, p, n, v, cn, m, r);
-    float d = dot(n, l.direction); vec3 w = vec3(.30, .10, .05); vec3 wrap = max(vec3(0.), (d + w) / (1. + w)) - max(0., d);
-    r.directDiffuse += max(vec3(0.), wrap) * l.color * BRDF_Lambert(m.diffuseColor) * .7; }
-  #undef RE_Direct
-  #define RE_Direct RE_Direct_Skin`) } }
+const skinShader = m => { m.onBeforeCompile = s => { low(s, { fuzz: .34, thru: .10, flesh: 1, tone: '#3a2015' }); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 rP;\nvoid main() { rP = position;')
+  // weather on a face: road dust, a flush of blood, and sweat that breaks into small sparks
+  s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 rP; ${BUMP} float k1(vec3 p){ p=fract(p*vec3(.1031,.1130,.0973)); p+=dot(p,p.yzx+33.33); return fract((p.x+p.y)*p.z); } float k3(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(k1(i),k1(i+vec3(1,0,0)),f.x),mix(k1(i+vec3(0,1,0)),k1(i+vec3(1,1,0)),f.x),f.y),mix(mix(k1(i+vec3(0,0,1)),k1(i+vec3(1,0,1)),f.x),mix(k1(i+vec3(0,1,1)),k1(i+vec3(1,1,1)),f.x),f.y),f.z); }
+    float sm, sw, sp;\nvoid main() { float pw=length(fwidth(rP)), nr=1.-smoothstep(.0004,.0016,pw); sm=k3(rP*22.)*.6+k3(rP*61.)*.4; sp=k3(rP*1500.)*nr; sw=smoothstep(.52,.80,k3(rP*34.+9.)*.6+k3(rP*120.)*.4);`)
+    .replace('#include <map_fragment>', `#include <map_fragment>\n diffuseColor.rgb*=mix(vec3(.90,.86,.83),vec3(1.09,1.04,1.02),sm); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.70,.58),smoothstep(.56,.80,sm)*.45);`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=clamp(roughnessFactor-sw*.16+(sm-.5)*.14,.24,1.);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n normal=tilt(-vViewPosition,normal,sp*.00010,gl_FrontFacing?1.:-1.);') } }
 // scan, tiles per metre, relief, contrast, wear, dust
 const CLOTH = { cloth: ['caban', 4.2, 1.5, 1.5, .5, .55], trim: ['quatrefoil_jacquard_fabric', 7.5, 1.2, 1.3, .35, .2], felt: ['caban', 3.2, 2, 1.6, .5, .3], turban: ['rough_linen', 4.4, 1.3, 1.3, .3, .2], belt: ['fabric_leather_01', 3, 1.4, 1.3, .7, .1], boots: ['fabric_leather_01', 2.6, 1.5, 1.4, .8, .9], trousers: ['rough_linen', 4, 1.4, 1.3, .5, .8] }
 const HARD = { steel: { roughness: .36, metalness: 1, color: '#7d8188' }, brass: { roughness: .3, metalness: 1, envMapIntensity: 1.4 }, maskiron: { roughness: .34, metalness: 1, envMapIntensity: 1.5, color: '#54565b' }, silver: { roughness: .3, metalness: 1, envMapIntensity: 1.4 }, platesteel: { roughness: .36, metalness: 1, color: '#7d8188' }, lacquer: { roughness: .32, metalness: 0, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1.3, color: '#5a130d' } }
@@ -49,9 +50,9 @@ export async function person(id) {
     if (n === 'skinGame') { m.normalScale.set(1.25, 1.25); for (const x of [m.map, m.normalMap, m.roughnessMap]) if (x) x.anisotropy = 16; m.envMapIntensity = .75; m.color.set('#cfc2ba'); skinShader(m) }
     else if (n === 'eyes') { m.transparent = true; m.roughness = .08; m.envMapIntensity = .7; m.color.set('#c9c0b8'); o.castShadow = false }
     else if (n === 'brows' || n === 'lashes') { m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide; o.castShadow = false; if (n === 'brows') m.color.set('#554'); else m.opacity = .55 }
-    else if (/^(hair|fur)/.test(n)) { m.side = THREE.DoubleSide; m.envMapIntensity = .45; if (n !== 'furbase') { o.castShadow = n === 'hair'; m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')) } } } // a hair has no back: shade it by the face it grows on
+    else if (/^(hair|fur)/.test(n)) { m.side = THREE.DoubleSide; m.envMapIntensity = .45; if (n !== 'furbase') { o.castShadow = n === 'hair'; m.onBeforeCompile = s => { low(s, { fuzz: .5, thru: .5, tone: '#2e1f12' }); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')) } } } // a hair has no back: shade it by the face it grows on
     else if (HARD[n]) { const plate = /^(plate|lacquer)/.test(n); o.material = forged(new THREE.MeshPhysicalMaterial({ name: n, color: m.color.clone(), side: THREE.DoubleSide, ...HARD[n] }), { plate, lacquer: n === 'lacquer', tarnish: n === 'brass' ? .75 : n === 'silver' ? .35 : .6, hammer: n === 'brass' ? .5 : plate ? .5 : 1 }) }
-    else if (CLOTH[n]) { const [t, rep, k, contrast, wear, dusty] = CLOTH[n], c = m.color.clone(), hide = /belt|boots/.test(n); if (/boots|trousers/.test(n)) c.multiplyScalar(1.6); o.material = fabric(new THREE.MeshPhysicalMaterial({ name: n, color: c, roughness: hide ? .58 : .95, sheen: hide ? 0 : .22, sheenRoughness: .55, sheenColor: c.clone().multiplyScalar(1.5), side: THREE.DoubleSide }), { col: tex(t, 'col'), nor: tex(t, 'nor'), rep, k, contrast, wear, dusty }) }
+    else if (CLOTH[n]) { const [t, rep, k, contrast, wear, dusty] = CLOTH[n], c = m.color.clone(), hide = /belt|boots/.test(n); if (/boots|trousers/.test(n)) c.multiplyScalar(1.6); o.material = fabric(new THREE.MeshPhysicalMaterial({ name: n, color: c, roughness: hide ? .58 : .95, sheen: hide ? 0 : .22, sheenRoughness: .55, sheenColor: c.clone().multiplyScalar(1.5), side: THREE.DoubleSide }), { col: tex(t, 'col'), nor: tex(t, 'nor'), rep, k, contrast, wear, dusty, fuzz: hide ? .12 : n === 'turban' ? .7 : .5 }) }
   })
   const w = {}; for (const f of faces) for (const k in f.morphTargetDictionary) w[k] = 0
   const wp = new THREE.Vector3(), e = new THREE.Euler(), q = new THREE.Quaternion(), look = new THREE.Vector3(), par = new THREE.Quaternion(), ax = new THREE.Vector3(); let blink = 2, bt = -1, talk = 0, mood = 'calm', open = 0, gaze = 1, seed = Math.random() * 50
