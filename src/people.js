@@ -1,11 +1,12 @@
 // Loads a Blender-made person and brings them to life: breathing, gaze, blinking, speech and temper.
+import { at } from './at.js'
 import * as THREE from 'three'
 import { score } from './speech.js'
 import { fabric, forged } from './surface.js'
 import { glb } from './pack.js'
 import { hands } from './gesture.js'
 const tl = new THREE.TextureLoader(), cache = {}
-export function tex(name, map, rep = 1, srgb = map === 'col') { const k = name + map + rep; return cache[k] ||= (() => { const t = tl.load(`tex/${name}_${map}.webp`); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 16; t.userData.keep = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t })() }
+export function tex(name, map, rep = 1, srgb = map === 'col') { const k = name + map + rep; return cache[k] ||= (() => { const t = tl.load(at(`tex/${name}_${map}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 16; t.userData.keep = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t })() }
 // Light bleeding through skin: soften the terminator and warm it, on top of the baked pores.
 const skinShader = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
   void RE_Direct_Skin(const in IncidentLight l, const in vec3 p, const in vec3 n, const in vec3 v, const in vec3 cn, const in PhysicalMaterial m, inout ReflectedLight r) {

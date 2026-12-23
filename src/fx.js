@@ -1,4 +1,5 @@
 // Fire, smoke, dust and blasts. One pool of lit, noise-eroded puffs; tumbling debris; streaking sparks; layered flames.
+import { at } from './at.js'
 import * as THREE from 'three'
 import * as A from './audio.js'
 import { fabric } from './surface.js'
@@ -52,7 +53,7 @@ export class FX {
 // Flames: photographed from a gas simulation (blender/fire.py), 64 frames that loop. The sheet holds only how hot the gas is; the colour is ours.
 // Each fire is a few of these from different moments, some mirrored, so no two tongues rise together.
 const FV = 'varying vec2 u; void main(){ u=uv; vec4 c=modelViewMatrix*vec4(0,0,0,1); vec2 s=vec2(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz)); c.xy+=position.xy*s; c.z+=position.z; gl_Position=projectionMatrix*c; }'
-let sheet; const film = () => sheet ||= (() => { const t = new THREE.TextureLoader().load('tex/fire.webp'); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.userData.keep = true; return t })()
+let sheet; const film = () => sheet ||= (() => { const t = new THREE.TextureLoader().load(at('tex/fire.webp')); t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.userData.keep = true; return t })()
 const FIRE = `varying vec2 u; uniform sampler2D f; uniform float t,k,m; ${NOISE}
   float cell(vec2 p,float i){ i=mod(i,64.); vec2 c=vec2(mod(i,8.),7.-floor(i/8.)); return texture2D(f,(c+clamp(p,vec2(.006),vec2(.994)))/8.).r; }
   void main(){ vec2 p=u; p.x=m>0.?p.x:1.-p.x; float up=p.y*p.y; p.x=.5+(p.x-.5)*(.90+.30*p.y); p.x+=up*(.10*sin(t*1.1+k)+.06*sin(t*2.7+k*3.)); vec2 w=vec2(fb(vec2(p.x*7.+k,p.y*6.-t*2.6))-.48,fb(vec2(p.x*8.-k,p.y*7.-t*3.1+9.))-.48); p+=w*vec2(.055,.05)*(.25+p.y); if(p.x<0.||p.x>1.||p.y<0.) discard;

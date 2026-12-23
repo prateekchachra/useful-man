@@ -1,7 +1,8 @@
 // Every sound is a recording: loops for a place, one file of short sounds, and a voice file per line. Where they come from: CREDITS.md. Cut by tools/foley.py.
+import { at } from './at.js'
 let ac, out, bed, voice, on = true, hall
 const BASE = (import.meta.env?.BASE_URL ?? '/') + 'audio/', R = (a, b) => a + Math.random() * (b - a), pickOf = a => a[Math.random() * a.length | 0]
-const get = f => fetch(BASE + f).then(r => { if (!r.ok) throw Error(f); return r }), decode = f => get(f).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))
+const get = f => fetch(at(BASE + f)).then(r => { if (!r.ok) throw Error(f); return r }), decode = f => get(f).then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b))
 // ---------- loops. Each file carries a spare second at both ends, so the seam is never heard.
 const LOOPS = ['wind', 'fire', 'blaze', 'war', 'gallop', 'river', 'panic', 'camp', 'march'], loops = {}; let want = {}, hits = {}, timer
 function bring(n) { if (loops[n]) return loops[n].p; const v = ac.createGain(), l = loops[n] = { v }; v.gain.value = 0; v.connect(bed); return l.p = (async () => { const b = await decode(n + '.mp3').catch(() => null); if (!b) return l; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 1; s.loopEnd = b.duration - 1; s.connect(v); s.start(0, R(1, b.duration - 2)); l.s = s; return l })() }
