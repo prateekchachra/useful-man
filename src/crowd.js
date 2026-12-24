@@ -3,6 +3,7 @@
 import * as THREE from 'three'
 import { moves } from './pack.js'
 import { low, BUMP } from './sunlit.js'
+import { steer, solids, clear } from './steer.js'
 let D, H; const R = (a, b) => a + Math.random() * (b - a), PI = Math.PI, { sin, cos, min, max } = Math
 async function vat(name) {
   const { m, buf, q, k } = await moves(`models/${name}`), n = m.verts * m.rows, W = 2048, Hh = Math.ceil(n / W), P = new Float32Array(W * Hh * 4), N = new Float32Array(W * Hh * 4)
@@ -45,46 +46,47 @@ export class Crowd {
   // act 'fight': holds a spot and trades blows; dies after `life` seconds, lies there, and another man runs up from `from`.
   // act 'dead': lies where he fell. act 'kneel': on his knees, waiting.
   constructor(g, men, ground = () => 0, foe) {
-    this.men = men; this.ground = ground; this.h = soldiers(g, men.length, foe); this.mesh = this.h.mesh
-    men.forEach(q => { q.p = Math.random(); q.s = q.s || R(.95, 1.06); q.tint = R(.55, 1.25) + (q.cap ? 4 : q.foe ? 2 : 0); q.down = 0; q.rate = R(.92, 1.08); q.bow = R(-.06, .16); q.roll = R(-.025, .025); q.tilt = R(-.03, .05); q.step = R(.94, 1.07); q.wide = R(.93, 1.10); if (q.act === 'dead') this.lay(q); if (q.act === 'fight') { q.p = q.duel ? .5 : 0; q.ax = q.x; q.az = q.z; q.ary = q.ry; q.life = R(3, 26); q.clip = 'fight' } }); this.update(0, 0)
+    this.men = men; this.ground = ground; this.solid = solids(g); (g.userData.movers ||= []).push(this); this.h = soldiers(g, men.length, foe); this.mesh = this.h.mesh
+    men.forEach(q => { q.p = Math.random(); q.s = q.s || R(.95, 1.06); q.tint = R(.55, 1.25) + (q.cap ? 4 : q.foe ? 2 : 0); q.down = 0; q.rate = R(.92, 1.08); q.bow = R(-.06, .16); q.roll = R(-.025, .025); q.tilt = R(-.03, .05); q.step = R(.94, 1.07); q.wide = R(.93, 1.10); if (q.act === 'dead') this.lay(q); if (q.act === 'fight') { q.p = q.duel ? .5 : 0; q.ax = q.x; q.az = q.z; q.ary = q.ry; q.life = R(3, 26); q.clip = 'fight' } else if (!q.v && (q.clip === 'idle' || q.act === 'kneel') && !q.e) this.solid.push({ x: q.x, z: q.z, r: .28, q }) }); this.update(0, 0)
   }
   lay(q) { const k = Math.random(); q.act = 'dead'; q.pose = k < .62 ? ['fall', R(.90, .968), 0, 0, 0] : ['fall', R(.94, .968), 0, PI + R(-.12, .12), .31 * q.s]; q.p = q.pose[1]; q.sprawl = R(-.03, .03) }
   // men close to a blast are thrown, lie still, and are replaced from the rear
   shock(x, z, s) { for (const q of this.men) { if (q.down || q.act === 'dead' || q.act === 'kneel' || !(q.v || q.act)) continue; const dx = q.x - x, dz = q.z - z, d = Math.hypot(dx, dz); if (d < 2.4 * s) { q.down = .001; q.fx = dx / (d + .1); q.fz = dz / (d + .1); q.pw = (2.4 * s - d) * 1.3 + 1; q.fall = Math.atan2(-q.fx, -q.fz) } else if (d < 5 * s) q.duck = 1 } }
   update(t, dt) {
+    if (dt && !this.open) { this.open = 1; for (const q of this.men) if (q.act === 'fight' && !q.duel) clear(q.mate ? [q, q.mate] : [q], this.solid) }
     const h = this.h, m = h.m, o = h.o; this.men.forEach((q, i) => {
-      o.rotation.set(0, q.ry, 0); let y = 0, clip = q.clip, key = '', p
+      let go = 0;       o.rotation.set(0, q.ry, 0); let y = 0, clip = q.clip, key = '', p
       if (q.down) { q.down += dt; const f = min(1, q.down / .75); if (f < 1) { q.x += q.fx * q.pw * dt * 2.2; q.z += q.fz * q.pw * dt * 2.2 } y = .9 * q.pw * f * (1 - f) + .14 * f; o.rotation.y = q.fall; o.rotation.x = -PI / 2 * (1 - (1 - f) ** 2); p = q.p; if (q.down > 9) { q.down = 0; if (q.act) this.back(q); else q.home?.(q) } }
       else if (q.act === 'dead') { const s = q.pose; clip = s[0]; p = s[1]; o.rotation.x = s[2] + q.sprawl; o.rotation.z = s[3]; y = s[4] }
       else if (q.act === 'fight') {
         const dx = q.ax - q.x, dz = q.az - q.z, d = Math.hypot(dx, dz)
         if (q.fell) { q.fell += dt; clip = 'fall'; const T = q.slow; p = min(.968, q.fell / T); o.rotation.y = q.ry + q.spin * ss(q.fell / T); if (q.fell > q.lie) this.back(q) }
-        else if (d > .15) { clip = 'run'; const v = q.rv, w = Math.atan2(dx, dz); q.p = (q.p + v * dt / (m.run.stride * q.s)) % 1; p = q.p; q.x += dx / d * min(d, v * dt); q.z += dz / d * min(d, v * dt); q.ry += ((w - q.ry + 3 * PI) % (2 * PI) - PI) * min(1, dt * 6); if (d < .3) { q.x = q.ax; q.z = q.az; q.ry = q.ary } }
+        else if (d > .15) { clip = 'run'; const v = q.rv, w = Math.atan2(dx, dz); q.p = (q.p + v * dt / (m.run.stride * q.s)) % 1; p = q.p; q.x += dx / d * min(d, v * dt); q.z += dz / d * min(d, v * dt); q.ry += ((w - q.ry + 3 * PI) % (2 * PI) - PI) * min(1, dt * 6); go = 1; steer(q, this.solid, w, .4, dt, min(1, d / 2)); o.rotation.y = q.ry + q.dw; if (d < .3) { q.x = q.ax; q.z = q.az; q.ry = q.ary } }
         else {
           // Both men follow one clock, half a turn apart, so a thrust always meets a parry. A man with nobody in front of him stands ready.
           const b = q.mate, there = !b || !b.fell && !b.down && Math.hypot(b.ax - b.x, b.az - b.z) <= .15, was = q.p; if (there && !q.alone) q.p = b && q.duel ? (b.p + .5) % 1 : (q.p + dt * q.rate / 2.9) % 1; else { q.alone = (q.alone || 0) + dt; q.p = .035 + .03 * sin(t * 1.5 + i); if (there && (b.alone || 0) > .6 && q.alone > .6) { q.alone = b.alone = 0; q.p = q.duel ? .5 : 0; b.p = q.duel ? 0 : .5; q.key = b.key = '' } } p = q.p; const hit = was < .755 && q.p >= .755 && q.p < .9; key = q.alone ? 'ready' : 'fight'
            q.ry += ((q.ary - q.ry + 3 * PI) % (2 * PI) - PI) * min(1, dt * 8); o.rotation.y = q.ry + sin(t * .4 + i) * .05; q.life -= dt; if (q.life < 0 && (hit || !b)) { q.fell = .001; q.lie = R(9, 22); q.slow = R(1.35, 1.75); q.spin = R(-.9, .9); q.alone = 0 } }
       }
       else if (q.act === 'kneel') { clip = 'kneel'; q.p = (q.p + dt * q.rate / 3.4) % 1; p = q.p; o.rotation.x = q.bow; o.rotation.y = q.ry + .05 * sin(t * .5 + i * 2) }
-      else if (q.v) { q.duck = max(0, (q.duck || 0) - dt * .7); const v = q.v * (1 - .45 * q.duck); q.p = (q.p + v * dt / (m[clip].stride * q.s)) % 1; p = q.p; const w = q.ry + (q.weave ? sin(t * .5 + i) * .12 : 0); q.x += sin(w) * v * dt; q.z += cos(w) * v * dt; o.rotation.y = w; o.rotation.x = q.duck * .28 + q.tilt; o.rotation.z = q.roll; o.rotation.y += .03 * sin(t * .4 + i * 1.7); if (q.out?.(q)) q.home(q) } else { q.p = (q.p + dt * q.rate / 5.5) % 1; p = q.p }
-      o.position.set(q.x, this.ground(q.x, q.z) + y + (q.y || 0), q.z); o.scale.set(q.s * q.wide, q.s, q.s); key ||= clip; if (q.key !== key) { q.mx = q.key && dt ? 1 : 0; q.oc = q.lc || clip; q.op = q.lp || 0; q.key = key } q.lc = clip; q.lp = p; q.mx = max(0, (q.mx || 0) - dt / (clip === 'fall' ? .16 : .32)); h.blend(i, q.oc, q.op, q.mx)
+      else if (q.v) { q.duck = max(0, (q.duck || 0) - dt * .7); const v = q.v * (1 - .45 * q.duck); q.p = (q.p + v * dt / (m[clip].stride * q.s)) % 1; p = q.p; const w = q.ry + (q.weave ? sin(t * .5 + i) * .12 : 0); q.x += sin(w) * v * dt; q.z += cos(w) * v * dt; o.rotation.y = w; o.rotation.x = q.duck * .28 + q.tilt; o.rotation.z = q.roll; o.rotation.y += .03 * sin(t * .4 + i * 1.7); go = 1; steer(q, this.solid, q.ry, .4, dt); o.rotation.y += q.dw; if (q.out?.(q)) q.home(q) } else { q.p = (q.p + dt * q.rate / 5.5) % 1; p = q.p }
+      if (!go && q.dx) { if (q.act === 'fight' && !q.fell) { const f = Math.exp(-dt * 6); q.dx *= f; q.dz *= f } } const X = q.x + (q.dx || 0), Z = q.z + (q.dz || 0); o.position.set(X, this.ground(X, Z) + y + (q.y || 0), Z); o.scale.set(q.s * q.wide, q.s, q.s); key ||= clip; if (q.key !== key) { q.mx = q.key && dt ? 1 : 0; q.oc = q.lc || clip; q.op = q.lp || 0; q.key = key } q.lc = clip; q.lp = p; q.mx = max(0, (q.mx || 0) - dt / (clip === 'fall' ? .16 : .32)); h.blend(i, q.oc, q.op, q.mx)
       h.put(i, clip, p, q.tint)
     }); h.done()
   }
-  back(q) { q.fell = 0; q.key = ''; q.alone = .01; q.life = R(6, 30); q.x = q.ax + R(-3, 3); q.z = q.az + (q.foe ? -1 : 1) * R(9, 15); q.rv = R(3, 4.2); q.ry = q.ary }
+  back(q) { q.fell = 0; q.key = ''; q.alone = .01; q.life = R(6, 30); q.dx = q.dz = 0; q.px = undefined; q.x = q.ax + R(-3, 3); q.z = q.az + (q.foe ? -1 : 1) * R(9, 15); q.rv = R(3, 4.2); q.ry = q.ary }
 }
 // Horses, with or without a man on them. { x, z, ry, v, gait: gallop | walk | stand, empty, turn, out, home }
 export class Cavalry {
   constructor(g, L, ground = () => 0, foe) {
-    this.L = L; this.ground = ground; this.h = horses(g, L.length); L.forEach(q => { q.p = Math.random(); q.s = q.s || R(.94, 1.05); q.coat ??= coatOf(); q.gait ||= 'gallop'; q.tint = R(.55, 1.25) + (q.foe ? 2 : 0) }); this.men = L.filter(q => !q.empty); this.r = this.men.length ? soldiers(g, this.men.length, foe) : null; this.update(0, 0)
+    this.L = L; this.ground = ground; this.solid = solids(g); (g.userData.movers ||= []).push(this); this.h = horses(g, L.length); L.forEach(q => { if (q.gait === 'stand') this.solid.push({ x: q.x, z: q.z, r: .75, q }); q.p = Math.random(); q.s = q.s || R(.94, 1.05); q.coat ??= coatOf(); q.gait ||= 'gallop'; q.tint = R(.55, 1.25) + (q.foe ? 2 : 0) }); this.men = L.filter(q => !q.empty); this.r = this.men.length ? soldiers(g, this.men.length, foe) : null; this.update(0, 0)
   }
   update(t, dt) {
     const h = this.h, o = h.o; let k = 0; this.L.forEach((q, i) => {
-      const c = h.m[q.gait], v = q.gait === 'stand' ? 0 : q.v; if (v) { q.p = (q.p + v * dt / (c.stride * q.s)) % 1; if (q.turn) q.ry += q.turn * dt; const w = q.ry + (q.weave ?? .05) * sin(t * .6 + i); q.x += sin(w) * v * dt; q.z += cos(w) * v * dt; if (q.out?.(q)) q.home(q) }
-      const y = this.ground(q.x, q.z) + (q.y || 0), a = .7, sl = v ? Math.atan2(this.ground(q.x + sin(q.ry) * a, q.z + cos(q.ry) * a) - this.ground(q.x - sin(q.ry) * a, q.z - cos(q.ry) * a), 2 * a) : 0
+      const c = h.m[q.gait], v = q.gait === 'stand' ? 0 : q.v; if (v) { q.p = (q.p + v * dt / (c.stride * q.s)) % 1; if (q.turn) q.ry += q.turn * dt; const w = q.ry + (q.weave ?? .05) * sin(t * .6 + i); q.x += sin(w) * v * dt; q.z += cos(w) * v * dt; if (!q.free) steer(q, this.solid, q.ry, .85, dt); if (q.out?.(q)) q.home(q) }
+      const X = q.x + (q.dx || 0), Z = q.z + (q.dz || 0), ry = q.ry + (q.dw || 0), y = this.ground(X, Z) + (q.y || 0), a = .7, sl = v ? Math.atan2(this.ground(X + sin(ry) * a, Z + cos(ry) * a) - this.ground(X - sin(ry) * a, Z - cos(ry) * a), 2 * a) : 0
       o.scale.setScalar(q.s); if (q.act === 'dead') { o.rotation.set(0, q.ry, PI / 2 * (i % 2 ? 1 : -1)); o.position.set(q.x, y + .22, q.z); h.put(i, 'gallop', (i * .37) % 1, q.coat); if (!q.empty) { o.scale.setScalar(.001); this.r.o.copy(o); this.r.put(k++, 'ride', 0, 0) } return }
-      o.rotation.set(-sl, q.ry, q.turn ? -q.turn * .25 : 0); o.position.set(q.x, y, q.z); h.put(i, q.gait, v ? q.p : 0, q.coat)
-      if (!q.empty) { const r = this.r.o, g = q.gait === 'gallop'; r.scale.setScalar(q.s); r.rotation.copy(o.rotation); if (g) r.rotation.x += .10 + .06 * sin(2 * PI * (q.p - .1)); r.position.set(q.x, y + SEAT * q.s + (g ? seatBob(q.p) * q.s : v ? .018 * sin(4 * PI * q.p) : 0), q.z); this.r.put(k++, 'ride', g ? q.p : v ? (q.p * 2) % 1 : (t * .2 + i * .3) % 1, q.tint) }
+      o.rotation.set(-sl, ry, q.turn ? -q.turn * .25 : 0); o.position.set(X, y, Z); h.put(i, q.gait, v ? q.p : 0, q.coat)
+      if (!q.empty) { const r = this.r.o, g = q.gait === 'gallop'; r.scale.setScalar(q.s); r.rotation.copy(o.rotation); if (g) r.rotation.x += .10 + .06 * sin(2 * PI * (q.p - .1)); r.position.set(X, y + SEAT * q.s + (g ? seatBob(q.p) * q.s : v ? .018 * sin(4 * PI * q.p) : 0), Z); this.r.put(k++, 'ride', g ? q.p : v ? (q.p * 2) % 1 : (t * .2 + i * .3) % 1, q.tint) }
     }); h.done(); this.r?.done()
   }
 }
