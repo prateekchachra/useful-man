@@ -11,7 +11,7 @@ import { map, art } from './map.js'
 import { SCENES, PEOPLE, LEVELS, GROUPS, ledger } from './story.js'
 import { FILMS, WHO } from './films.js'
 import { voiceKey, spoken } from './voicekey.js'
-import { person } from './people.js'
+import { person, letGo } from './people.js'
 import { build, FILMSETS, FLY } from './world.js'
 import { dots } from './strand.js'
 import './soft.js'
@@ -127,7 +127,7 @@ async function dissolve(s = 1.1) { await frames(3); hold.style.transition = `opa
 // A place made ready out of sight: its shaders are compiled under its own sky, so it can come on in one frame.
 const waiting = new THREE.Scene(); waiting.add(new THREE.PointLight('#fff', 0), new THREE.DirectionalLight('#fff', 0))
 async function place(id, more = []) { const w = await build(id, scene, k => { shake = Math.max(shake, k) }, true); waiting.add(w.g, ...more); w.light(waiting); await gl.compileAsync?.(waiting, cam).catch(() => {}); waiting.remove(w.g, ...more); return w }
-async function clearStage() { fly = null; set?.dispose(); cast.forEach(p => { scene.remove(p.g); p.dispose() }); cast = []; hots = []; set = null }
+async function clearStage() { fly = null; set?.dispose(); cast.forEach(p => { scene.remove(p.g); p.dispose() }); cast = []; hots = []; set = null; letGo() }
 async function stage(i, first) {
   const sc = SCENES[i], ids = GROUPS[sc.who] || [sc.who]
   const [w, ps] = await L.during(Promise.all(ids.map(id => person(PEOPLE[id].model || id))).then(async ps => [await place(sc.set, ps.map(p => p.g)), ps]), first); freeze(); await clearStage(); w.enter(); ps.forEach(p => scene.add(p.g))

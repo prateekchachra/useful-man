@@ -88,3 +88,5 @@ html { cursor: var(--blade) } button, a, .lesson, #enter { cursor: var(--hot-bla
 #toast .wrong { font: 600 20px/1.3 var(--sans); color: #ffd9cc } #toast .wrong small { display: block; font: 400 16px/1.4 var(--serif); color: #e6d6c4 }
 /* over a painting the words need their own dark to stand on */
 #film:has(img.pic) :is(#card p, #from, #leave) { color: #fff1d8; opacity: 1; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 12px #000, 0 0 26px #000 } #film:has(img.pic) #from:not(.on) { opacity: 0 } #film:has(img.pic) :is(#say, #card h2) { text-shadow: 0 0 4px #000, 0 0 10px #000, 0 0 30px #000, 0 0 44px #000 }
+/* Words over bright armour: a tight dark edge round every letter, then a soft dark cloud behind the line. */
+#sub, #note { text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000, 0 0 9px #000, 0 0 16px #000, 0 0 34px #000 }

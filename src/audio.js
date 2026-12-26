@@ -42,7 +42,9 @@ export function mute(m) { on = !m; if (ac) out.gain.setTargetAtTime(on ? .9 : 0,
 // ---------- voices
 let index, now; const cache = new Map(); get('v/index.json').then(r => r.json()).then(m => { index = m }).catch(() => { index = {} })
 export const length = k => index?.[k]?.[0] || 0
-export function ready(k) { if (!ac || !index?.[k]) return null; if (!cache.has(k)) { cache.set(k, decode(`v/${k}.mp3`).catch(() => null)); if (cache.size > 40) cache.delete(cache.keys().next().value) } return cache.get(k) }
+// On itch, which allows a thousand files, the lines of one scene travel in one file (tools/itch.mjs); the index then says which, where and how long.
+const packs = new Map(), line = k => { const [, , p, from, n] = index[k]; if (p === undefined) return decode(`v/${k}.mp3`); if (!packs.has(p)) { const b = get(`v/${p}.bin`).then(r => r.arrayBuffer()); packs.set(p, b); b.catch(() => packs.delete(p)); if (packs.size > 6) packs.delete(packs.keys().next().value) } return packs.get(p).then(b => ac.decodeAudioData(b.slice(from, from + n))) }
+export function ready(k) { if (!ac || !index?.[k]) return null; if (!cache.has(k)) { cache.set(k, line(k).catch(() => null)); if (cache.size > 40) cache.delete(cache.keys().next().value) } return cache.get(k) }
 export function hush() { if (!now) return; const n = now; now = null; n.v.gain.setTargetAtTime(0, ac.currentTime, .04); setTimeout(() => { try { n.s.stop() } catch {} }, 200); bed.gain.setTargetAtTime(1, ac.currentTime, .5) }
 // Plays a line. Answers with its length and a function that says how loud the voice is at this moment, for the mouth.
 export async function say(k, { pan = 0, off = 0, g = 1 } = {}) {

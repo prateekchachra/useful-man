@@ -1,5 +1,5 @@
 // Loads a Blender-made person and brings them to life: breathing, gaze, blinking, speech and temper.
-import { at } from './at.js'
+import { at, LIGHT } from './at.js'
 import { comb, strand } from './strand.js'
 import * as THREE from 'three'
 import { score } from './speech.js'
@@ -8,7 +8,9 @@ import { low, BUMP } from './sunlit.js'
 import { glb } from './pack.js'
 import { hands, grip } from './gesture.js'
 const tl = new THREE.TextureLoader(), cache = {}
-export function tex(name, map, rep = 1, srgb = map === 'col') { const k = name + map + rep; return cache[k] ||= (() => { const t = tl.load(at(`tex/${name}_${map}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 16; t.userData.keep = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t })() }
+export function tex(name, map, rep = 1, srgb = map === 'col') { const k = name + map + rep; return cache[k] ||= (() => { const t = tl.load(at(`tex/${LIGHT ? 's/' : ''}${name}_${map}.webp`)); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 16; t.userData.keep = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t })() }
+// On a phone the surfaces of the last scene give their memory back; what the next one needs is sent again when it is drawn.
+export const letGo = () => { if (LIGHT) for (const k in cache) cache[k].dispose() }
 // Light bleeding through skin: soften the terminator and warm it, on top of the baked pores.
 const skinShader = (m, old) => { m.onBeforeCompile = s => { s.uniforms.old = { value: old }; low(s, { fuzz: .34, thru: .10, flesh: 1, tone: '#3a2015' }); s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 rP;\nvoid main() { rP = position;')
   // weather on a face: road dust, a flush of blood, and sweat that breaks into small sparks

@@ -1,6 +1,7 @@
 // The places. Each returns lights, props and a per-frame update; the person always stands or sits at the origin facing +z, so the world behind them is at -z.
 import * as THREE from 'three'
 import { glb, sky as openSky } from './pack.js'
+import { LIGHT } from './at.js'
 import { tex } from './people.js'
 import * as A from './audio.js'
 import { fabric, coat } from './surface.js'
@@ -149,7 +150,7 @@ const stones = (g, n, place, s = [.3, 1.2]) => { const L = [[], []]; for (let i 
 let fx // the scene's particle system; fires and smoke columns share it
 const fire = (g, x, y, z, s = 1, light = 0, shadow = false) => { if (y - hg(x, z) < .5) blaze(g, x, z, .55 * s); return flames(g, x, y, z, s, light, shadow, fx) }
 const smoke = (g, x, y, z, s, col = [.42, .38, .35], rate = 2.2, hot = 0) => { fx.column(x, y, z, s, col, rate, hot); return () => {} }
-const BIG = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 2048 : 4096
+const BIG = LIGHT ? 2048 : 4096
 function key(g, col, k, pos, r = 9) {
   const l = new THREE.DirectionalLight(col, k * 1.12), d = pos.clone().normalize(), first = !g.userData.key; l.target.position.set(0, 0, first ? -5 : 0); l.position.copy(d).multiplyScalar(60).add(l.target.position); l.castShadow = first; r = max(r, 15); if (first) { g.userData.key = l; g.userData.dir = d; l.shadow.mapSize.set(BIG, BIG); Object.assign(l.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 5, far: 130 }); l.shadow.bias = -.0003; l.shadow.normalBias = .02; l.shadow.radius = 3 } g.add(l, l.target); return l
 }

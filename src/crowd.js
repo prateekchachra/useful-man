@@ -1,6 +1,7 @@
 // Hundreds of soldiers and horses, each kind from one mesh. Every movement was posed bone by bone in Blender and stored as moving vertices,
 // and each stride is tied to the ground it covers, so a planted foot stays planted.
 import * as THREE from 'three'
+import { LIGHT } from './at.js'
 import { moves } from './pack.js'
 import { low, BUMP } from './sunlit.js'
 import { steer, solids, clear } from './steer.js'
@@ -8,7 +9,7 @@ let D, H; const R = (a, b) => a + Math.random() * (b - a), PI = Math.PI, { sin, 
 async function vat(name) {
   const { m, buf, q, k } = await moves(`models/${name}`), n = m.verts * m.rows, W = 2048, Hh = Math.ceil(n / W), P = new Float32Array(W * Hh * 4), N = new Float32Array(W * Hh * 4)
   for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) { P[i * 4 + c] = m.lo[c] + q[i * 3 + c] / 65535 * (m.hi[c] - m.lo[c]); N[i * 4 + c] = k[i * 3 + c] / 127 }
-  const T = a => { const t = new THREE.DataTexture(a, W, Hh, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t }; return { m, P: T(P), N: T(N), index: new Uint32Array(buf, m.at_index, m.tris * 3), mat: new Float32Array(buf, m.at_mat, m.verts * 4) }
+  const T = a => { if (LIGHT) a = Uint16Array.from(a, THREE.DataUtils.toHalfFloat); const t = new THREE.DataTexture(a, W, Hh, THREE.RGBAFormat, LIGHT ? THREE.HalfFloatType : THREE.FloatType); t.needsUpdate = true; return t }; return { m, P: T(P), N: T(N), index: new Uint32Array(buf, m.at_index, m.tris * 3), mat: new Float32Array(buf, m.at_mat, m.verts * 4) }
 }
 export async function loadCrowd() { if (!D) [D, H] = await Promise.all([vat('crowd'), vat('horse')]) }
 // One instanced mesh whose instances each play their own frame. an: first frame, frames, phase, tint
